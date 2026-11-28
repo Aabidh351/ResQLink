@@ -158,9 +158,7 @@ export default function HomeScreen() {
               styles.emergencyButton,
               pressed && styles.buttonPressed,
             ]}
-            onPress={() =>
-              handleComingSoon("Emergency Assistance")
-            }
+            onPress={() => router.push("/requests/new")}
           >
             <Text style={styles.emergencyButtonText}>
               Request Assistance
