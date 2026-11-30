@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import {
   View,
@@ -14,12 +13,7 @@ import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { authClient } from "../lib/auth-client";
-import {
-  COLORS,
-  FONTS,
-  SPACING,
-  RADIUS,
-} from "../constants/theme";
+import { COLORS, FONTS, SPACING, RADIUS } from "../constants/theme";
 
 // Dashboard service card
 type ServiceCardProps = {
@@ -49,9 +43,7 @@ function ServiceCard({
 
       <Text style={styles.serviceTitle}>{title}</Text>
 
-      <Text style={styles.serviceDescription}>
-        {description}
-      </Text>
+      <Text style={styles.serviceDescription}>{description}</Text>
 
       <Text style={styles.cardArrow}>Explore {"→"}</Text>
     </Pressable>
@@ -70,7 +62,7 @@ export default function HomeScreen() {
   const handleComingSoon = (feature: string) => {
     Alert.alert(
       feature,
-      "This section is being developed and will be available soon."
+      "This section is being developed and will be available soon.",
     );
   };
 
@@ -88,10 +80,7 @@ export default function HomeScreen() {
 
       router.replace("/");
     } catch {
-      Alert.alert(
-        "Error",
-        "Unable to sign out. Please try again."
-      );
+      Alert.alert("Error", "Unable to sign out. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -125,13 +114,10 @@ export default function HomeScreen() {
             YOUR COMMUNITY SUPPORT PLATFORM
           </Text>
 
-          <Text style={styles.welcomeTitle}>
-            Hello, {firstName}!
-          </Text>
+          <Text style={styles.welcomeTitle}>Hello, {firstName}!</Text>
 
           <Text style={styles.welcomeDescription}>
-            We're here to connect you with the help and
-            support you need.
+            We're here to connect you with the help and support you need.
           </Text>
         </View>
 
@@ -139,18 +125,14 @@ export default function HomeScreen() {
         <View style={styles.emergencyCard}>
           <View style={styles.emergencyBadge}>
             <View style={styles.statusDot} />
-            <Text style={styles.emergencyBadgeText}>
-              EMERGENCY SUPPORT
-            </Text>
+            <Text style={styles.emergencyBadgeText}>EMERGENCY SUPPORT</Text>
           </View>
 
-          <Text style={styles.emergencyTitle}>
-            Need immediate assistance?
-          </Text>
+          <Text style={styles.emergencyTitle}>Need immediate assistance?</Text>
 
           <Text style={styles.emergencyDescription}>
-            Let us know what happened. Connect with
-            volunteers and relief organizations.
+            Let us know what happened. Connect with volunteers and relief
+            organizations.
           </Text>
 
           <Pressable
@@ -160,22 +142,16 @@ export default function HomeScreen() {
             ]}
             onPress={() => router.push("/requests/new")}
           >
-            <Text style={styles.emergencyButtonText}>
-              Request Assistance
-            </Text>
+            <Text style={styles.emergencyButtonText}>Request Assistance</Text>
 
-            <Text style={styles.emergencyArrow}>
-              {"→"}
-            </Text>
+            <Text style={styles.emergencyArrow}>{"→"}</Text>
           </Pressable>
         </View>
 
         {/* QUICK ACCESS */}
         <View style={styles.sectionHeader}>
           <View>
-            <Text style={styles.sectionTitle}>
-              Quick Access
-            </Text>
+            <Text style={styles.sectionTitle}>Quick Access</Text>
 
             <Text style={styles.sectionSubtitle}>
               Explore ResQLink services
@@ -188,36 +164,28 @@ export default function HomeScreen() {
             number="01"
             title="My Requests"
             description="Track your emergency assistance requests."
-            onPress={() =>
-              handleComingSoon("My Requests")
-            }
+            onPress={() => handleComingSoon("My Requests")}
           />
 
           <ServiceCard
             number="02"
             title="Find Shelters"
             description="Discover nearby emergency shelters."
-            onPress={() =>
-              handleComingSoon("Find Shelters")
-            }
+            onPress={() => router.push("/shelters")}
           />
 
           <ServiceCard
             number="03"
             title="Accommodation"
             description="Request temporary shelter and accommodation."
-            onPress={() =>
-              handleComingSoon("Accommodation")
-            }
+            onPress={() => handleComingSoon("Accommodation")}
           />
 
           <ServiceCard
             number="04"
             title="Relief Resources"
             description="Explore available essential relief resources."
-            onPress={() =>
-              handleComingSoon("Relief Resources")
-            }
+            onPress={() => handleComingSoon("Relief Resources")}
           />
         </View>
 
@@ -228,9 +196,8 @@ export default function HomeScreen() {
           </Text>
 
           <Text style={styles.informationDescription}>
-            Keep your contact information and location
-            details updated so responders can assist you
-            more effectively.
+            Keep your contact information and location details updated so
+            responders can assist you more effectively.
           </Text>
         </View>
 
@@ -240,11 +207,8 @@ export default function HomeScreen() {
             Connecting People, Resources & Support.
           </Text>
 
-          <Text style={styles.versionText}>
-            ResQLink • Community Support
-          </Text>
+          <Text style={styles.versionText}>ResQLink • Community Support</Text>
         </View>
-
       </ScrollView>
 
       {/* SIGN OUT */}
@@ -260,9 +224,7 @@ export default function HomeScreen() {
           {loading ? (
             <ActivityIndicator color={COLORS.primary} />
           ) : (
-            <Text style={styles.logoutText}>
-              Sign out
-            </Text>
+            <Text style={styles.logoutText}>Sign out</Text>
           )}
         </Pressable>
       </View>
