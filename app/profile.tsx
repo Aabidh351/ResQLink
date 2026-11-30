@@ -19,9 +19,9 @@ export default function ProfileScreen() {
 
   const user = session?.user;
 
-  const displayName = user?.name  "Not available";
-  const email = user?.email  "Not available";
-  const phone = user?.phone  "Not provided";
+  const displayName = user?.name ?? "Not available";
+  const email = user?.email ?? "Not available";
+  const phone = user?.phone ?? "Not provided";
 
   const roleLabels: Record<string, string> = {
     citizen: "Citizen / Requester",
@@ -30,7 +30,7 @@ export default function ProfileScreen() {
     administrator: "Administrator",
   };
 
-  const role = user?.role  "citizen";
+  const role = user?.role ?? "citizen";
 
   const handleSignOut = async () => {
     try {
@@ -72,7 +72,7 @@ return (
           <Text style={styles.name}>{displayName}</Text>
 
           <Text style={styles.role}>
-            {roleLabels[role]  role}
+            {roleLabels[role] ?? role}
           </Text>
         </View>
 
@@ -105,7 +105,7 @@ return (
           <View style={styles.detailItem}>
             <Text style={styles.label}>Account Role</Text>
             <Text style={styles.value}>
-              {roleLabels[role]  role}
+              {roleLabels[role] ?? role}
             </Text>
           </View>
         </View>
