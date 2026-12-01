@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import {
   View,
@@ -13,7 +14,13 @@ import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { authClient } from "../lib/auth-client";
-import { COLORS, FONTS, SPACING, RADIUS } from "../constants/theme";
+import {
+  COLORS,
+  FONTS,
+  SPACING,
+  RADIUS,
+} from "../constants/theme";
+import Button from "../components/ui/Button";
 
 // Dashboard service card
 type ServiceCardProps = {
@@ -43,7 +50,9 @@ function ServiceCard({
 
       <Text style={styles.serviceTitle}>{title}</Text>
 
-      <Text style={styles.serviceDescription}>{description}</Text>
+      <Text style={styles.serviceDescription}>
+        {description}
+      </Text>
 
       <Text style={styles.cardArrow}>Explore {"→"}</Text>
     </Pressable>
@@ -58,11 +67,13 @@ export default function HomeScreen() {
 
   const firstName = displayName.split(" ")[0];
 
+  const isOrganization = session?.user.role === "organization";
+
   // Temporary notice until individual screens are developed.
   const handleComingSoon = (feature: string) => {
     Alert.alert(
       feature,
-      "This section is being developed and will be available soon.",
+      "This section is being developed and will be available soon."
     );
   };
 
@@ -80,11 +91,117 @@ export default function HomeScreen() {
 
       router.replace("/");
     } catch {
-      Alert.alert("Error", "Unable to sign out. Please try again.");
+      Alert.alert(
+        "Error",
+        "Unable to sign out. Please try again."
+      );
     } finally {
       setLoading(false);
     }
   };
+
+
+if (isOrganization) {
+  return (
+    <SafeAreaView style={styles.container}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scrollContent}
+      >
+        <View style={styles.header}>
+          <Image
+            source={require("../assets/images/resqlink-logo-horizontal.png")}
+            style={styles.logo}
+            resizeMode="contain"
+            accessibilityLabel="ResQLink logo"
+          />
+
+          <View style={styles.avatar}>
+            <Text style={styles.avatarText}>
+              {firstName.charAt(0).toUpperCase()}
+            </Text>
+          </View>
+        </View>
+
+        <View style={styles.welcomeSection}>
+          <Text style={styles.welcomeLabel}>
+            RELIEF ORGANIZATION PORTAL
+          </Text>
+
+          <Text style={styles.welcomeTitle}>
+            Welcome, {firstName}!
+          </Text>
+
+          <Text style={styles.welcomeDescription}>
+            Review assistance requests and coordinate support
+            for people in need.
+          </Text>
+        </View>
+
+        <View style={styles.organizationCard}>
+          <Text style={styles.emergencyBadgeText}>
+            ORGANIZATION SERVICES
+          </Text>
+
+          <Text style={styles.emergencyTitle}>
+            Manage Assistance Requests
+          </Text>
+
+          <Text style={styles.emergencyDescription}>
+            Review incoming requests, check requester
+            information, and respond to people who need help.
+          </Text>
+
+          <Button
+            title="Open Dashboard  →"
+            onPress={() => router.push("/organization-dashboard")}
+            style={styles.emergencyButton}
+          />
+          <Pressable
+  onPress={() => router.push("/organization-history")}
+  style={styles.historyButton}
+>
+  <Text style={styles.historyButtonText}>
+    Request History
+  </Text>
+</Pressable>
+        </View>
+
+        <View style={styles.informationCard}>
+          <Text style={styles.informationTitle}>
+            Every response makes a difference.
+          </Text>
+
+          <Text style={styles.informationDescription}>
+            Your organization helps connect people with
+            essential resources and emergency support.
+          </Text>
+        </View>
+
+        <View style={styles.footer}>
+          <Text style={styles.footerText}>
+            Connecting People, Resources & Support.
+          </Text>
+
+          <Text style={styles.versionText}>
+            ResQLink • Organization Portal
+          </Text>
+        </View>
+      </ScrollView>
+
+      <View style={styles.logoutContainer}>
+        <Button
+          title="Sign out"
+          variant="secondary"
+          onPress={handleSignOut}
+          loading={loading}
+          style={styles.logoutButton}
+        />
+      </View>
+    </SafeAreaView>
+  );
+}
+
 
   return (
     <SafeAreaView style={styles.container}>
@@ -114,10 +231,13 @@ export default function HomeScreen() {
             YOUR COMMUNITY SUPPORT PLATFORM
           </Text>
 
-          <Text style={styles.welcomeTitle}>Hello, {firstName}!</Text>
+          <Text style={styles.welcomeTitle}>
+            Hello, {firstName}!
+          </Text>
 
           <Text style={styles.welcomeDescription}>
-            We're here to connect you with the help and support you need.
+            We're here to connect you with the help and
+            support you need.
           </Text>
         </View>
 
@@ -125,33 +245,32 @@ export default function HomeScreen() {
         <View style={styles.emergencyCard}>
           <View style={styles.emergencyBadge}>
             <View style={styles.statusDot} />
-            <Text style={styles.emergencyBadgeText}>EMERGENCY SUPPORT</Text>
+            <Text style={styles.emergencyBadgeText}>
+              EMERGENCY SUPPORT
+            </Text>
           </View>
 
-          <Text style={styles.emergencyTitle}>Need immediate assistance?</Text>
-
-          <Text style={styles.emergencyDescription}>
-            Let us know what happened. Connect with volunteers and relief
-            organizations.
+          <Text style={styles.emergencyTitle}>
+            Need immediate assistance?
           </Text>
 
-          <Pressable
-            style={({ pressed }) => [
-              styles.emergencyButton,
-              pressed && styles.buttonPressed,
-            ]}
-            onPress={() => router.push("/requests/new")}
-          >
-            <Text style={styles.emergencyButtonText}>Request Assistance</Text>
-
-            <Text style={styles.emergencyArrow}>{"→"}</Text>
-          </Pressable>
+          <Text style={styles.emergencyDescription}>
+            Let us know what happened. Connect with
+            volunteers and relief organizations.
+          </Text>
+          <Button
+  title="Request Assistance  →"
+  onPress={() => router.push("/request-assistance")}
+  style={styles.emergencyButton}
+/>
         </View>
 
         {/* QUICK ACCESS */}
         <View style={styles.sectionHeader}>
           <View>
-            <Text style={styles.sectionTitle}>Quick Access</Text>
+            <Text style={styles.sectionTitle}>
+              Quick Access
+            </Text>
 
             <Text style={styles.sectionSubtitle}>
               Explore ResQLink services
@@ -164,28 +283,34 @@ export default function HomeScreen() {
             number="01"
             title="My Requests"
             description="Track your emergency assistance requests."
-            onPress={() => handleComingSoon("My Requests")}
+            onPress={() => router.push("/my-requests")}
           />
 
           <ServiceCard
             number="02"
             title="Find Shelters"
             description="Discover nearby emergency shelters."
-            onPress={() => router.push("/shelters")}
+            onPress={() =>
+              handleComingSoon("Find Shelters")
+            }
           />
 
           <ServiceCard
             number="03"
             title="Accommodation"
             description="Request temporary shelter and accommodation."
-            onPress={() => router.push("/accommodations")}
+            onPress={() =>
+              handleComingSoon("Accommodation")
+            }
           />
 
           <ServiceCard
             number="04"
             title="Relief Resources"
             description="Explore available essential relief resources."
-            onPress={() => handleComingSoon("Relief Resources")}
+            onPress={() =>
+              handleComingSoon("Relief Resources")
+            }
           />
         </View>
 
@@ -196,8 +321,9 @@ export default function HomeScreen() {
           </Text>
 
           <Text style={styles.informationDescription}>
-            Keep your contact information and location details updated so
-            responders can assist you more effectively.
+            Keep your contact information and location
+            details updated so responders can assist you
+            more effectively.
           </Text>
         </View>
 
@@ -207,26 +333,22 @@ export default function HomeScreen() {
             Connecting People, Resources & Support.
           </Text>
 
-          <Text style={styles.versionText}>ResQLink • Community Support</Text>
+          <Text style={styles.versionText}>
+            ResQLink • Community Support
+          </Text>
         </View>
+
       </ScrollView>
 
       {/* SIGN OUT */}
       <View style={styles.logoutContainer}>
-        <Pressable
-          onPress={handleSignOut}
-          disabled={loading}
-          style={({ pressed }) => [
-            styles.logoutButton,
-            pressed && styles.buttonPressed,
-          ]}
-        >
-          {loading ? (
-            <ActivityIndicator color={COLORS.primary} />
-          ) : (
-            <Text style={styles.logoutText}>Sign out</Text>
-          )}
-        </Pressable>
+        <Button
+  title="Sign out"
+  variant="secondary"
+  onPress={handleSignOut}
+  loading={loading}
+  style={styles.logoutButton}
+/>
       </View>
     </SafeAreaView>
   );
@@ -302,11 +424,16 @@ const styles = StyleSheet.create({
 
   // Emergency card
   emergencyCard: {
-    backgroundColor: COLORS.primary,
-    borderRadius: RADIUS.xl,
-    padding: SPACING.lg,
-    marginBottom: SPACING.xl,
-  },
+  backgroundColor: COLORS.primary,
+  borderRadius: RADIUS.xl,
+  padding: SPACING.lg,
+  marginBottom: SPACING.xl,
+  shadowColor: "#173B43",
+  shadowOffset: { width: 0, height: 7 },
+  shadowOpacity: 0.16,
+  shadowRadius: 14,
+  elevation: 5,
+},
 
   emergencyBadge: {
     flexDirection: "row",
@@ -350,15 +477,18 @@ const styles = StyleSheet.create({
   },
 
   emergencyButton: {
-    backgroundColor: COLORS.accent,
-    borderRadius: RADIUS.full,
-    minHeight: 50,
-    paddingHorizontal: SPACING.md,
-    marginTop: SPACING.lg,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
+  backgroundColor: COLORS.accent,
+  borderWidth: 0,
+  borderRadius: RADIUS.full,
+  minHeight: 54,
+  paddingHorizontal: SPACING.lg,
+  marginTop: SPACING.lg,
+  shadowColor: "#102F36",
+  shadowOffset: { width: 0, height: 4 },
+  shadowOpacity: 0.18,
+  shadowRadius: 8,
+  elevation: 4,
+},
 
   emergencyButtonText: {
     fontFamily: FONTS.semibold,
@@ -396,29 +526,35 @@ const styles = StyleSheet.create({
   },
 
   serviceCard: {
-    width: "48%",
-    minHeight: 165,
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: RADIUS.lg,
-    padding: SPACING.md,
-    marginBottom: SPACING.md,
-  },
+  width: "48%",
+  minHeight: 170,
+  backgroundColor: COLORS.surface,
+  borderWidth: 1,
+  borderColor: COLORS.border,
+  borderRadius: RADIUS.lg,
+  padding: SPACING.md,
+  marginBottom: SPACING.md,
+  shadowColor: "#244D55",
+  shadowOffset: { width: 0, height: 3 },
+  shadowOpacity: 0.08,
+  shadowRadius: 9,
+  elevation: 2,
+},
 
   cardPressed: {
-    opacity: 0.75,
-  },
+  opacity: 0.88,
+  transform: [{ scale: 0.98 }],
+},
 
   serviceIcon: {
-    width: 38,
-    height: 38,
-    backgroundColor: COLORS.background,
-    borderRadius: RADIUS.md,
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: SPACING.md,
-  },
+  width: 40,
+  height: 40,
+  backgroundColor: COLORS.background,
+  borderRadius: RADIUS.md,
+  justifyContent: "center",
+  alignItems: "center",
+  marginBottom: SPACING.md,
+},
 
   serviceNumber: {
     fontFamily: FONTS.bold,
@@ -433,12 +569,12 @@ const styles = StyleSheet.create({
   },
 
   serviceDescription: {
-    fontFamily: FONTS.body,
-    fontSize: 11,
-    lineHeight: 17,
-    color: COLORS.muted,
-    marginTop: SPACING.xs,
-  },
+  fontFamily: FONTS.body,
+  fontSize: 12,
+  lineHeight: 18,
+  color: COLORS.muted,
+  marginTop: SPACING.xs,
+},
 
   cardArrow: {
     fontFamily: FONTS.semibold,
@@ -449,11 +585,13 @@ const styles = StyleSheet.create({
 
   // Information
   informationCard: {
-    backgroundColor: "#EAE5D7",
-    borderRadius: RADIUS.lg,
-    padding: SPACING.lg,
-    marginTop: SPACING.sm,
-  },
+  backgroundColor: "#EAE5D7",
+  borderRadius: RADIUS.lg,
+  padding: SPACING.lg,
+  marginTop: SPACING.sm,
+  borderWidth: 1,
+  borderColor: "rgba(36, 77, 64, 0.08)",
+},
 
   informationTitle: {
     fontFamily: FONTS.semibold,
@@ -499,14 +637,19 @@ const styles = StyleSheet.create({
   },
 
   logoutButton: {
-    minHeight: 46,
-    borderRadius: RADIUS.full,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: COLORS.surface,
-  },
+  minHeight: 50,
+  borderRadius: RADIUS.full,
+  borderWidth: 1,
+  borderColor: COLORS.border,
+  alignItems: "center",
+  justifyContent: "center",
+  backgroundColor: COLORS.surface,
+  shadowColor: "#244D55",
+  shadowOffset: { width: 0, height: 2 },
+  shadowOpacity: 0.07,
+  shadowRadius: 6,
+  elevation: 2,
+},
 
   logoutText: {
     fontFamily: FONTS.semibold,
@@ -515,6 +658,37 @@ const styles = StyleSheet.create({
   },
 
   buttonPressed: {
-    opacity: 0.75,
-  },
+  opacity: 0.85,
+  transform: [{ scale: 0.985 }],
+},
+
+// Organization
+organizationCard: {
+  backgroundColor: COLORS.primary,
+  borderRadius: RADIUS.xl,
+  padding: SPACING.lg,
+  marginBottom: SPACING.xl,
+  shadowColor: "#173B43",
+  shadowOffset: { width: 0, height: 7 },
+  shadowOpacity: 0.16,
+  shadowRadius: 14,
+  elevation: 5,
+},
+
+historyButton: {
+  marginTop: SPACING.md,
+  minHeight: 54,
+  borderRadius: RADIUS.full,
+  borderWidth: 1.5,
+  borderColor: COLORS.onPrimary,
+  backgroundColor: "transparent",
+  alignItems: "center",
+  justifyContent: "center",
+},
+
+historyButtonText: {
+  color: COLORS.onPrimary,
+  fontFamily: FONTS.semibold,
+  fontSize: 15,
+},
 });
