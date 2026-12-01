@@ -7,7 +7,6 @@ import {
   ScrollView,
   Image,
   StyleSheet,
-  ActivityIndicator,
   Alert,
 } from "react-native";
 import { router } from "expo-router";
@@ -22,7 +21,6 @@ import {
 } from "../constants/theme";
 import Button from "../components/ui/Button";
 
-// Dashboard service card
 type ServiceCardProps = {
   number: string;
   title: string;
@@ -64,12 +62,11 @@ export default function HomeScreen() {
   const [loading, setLoading] = useState(false);
 
   const displayName = session?.user.name?.trim() || "there";
-
   const firstName = displayName.split(" ")[0];
 
   const isOrganization = session?.user.role === "organization";
+  const isAdministrator = session?.user.role === "administrator";
 
-  // Temporary notice until individual screens are developed.
   const handleComingSoon = (feature: string) => {
     Alert.alert(
       feature,
@@ -77,7 +74,6 @@ export default function HomeScreen() {
     );
   };
 
-  // Existing authentication functionality preserved.
   const handleSignOut = async () => {
     try {
       setLoading(true);
@@ -100,124 +96,239 @@ export default function HomeScreen() {
     }
   };
 
+  // ADMINISTRATOR HOME
+  if (isAdministrator) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.scrollContent}
+        >
+          <View style={styles.header}>
+            <Image
+              source={require("../assets/images/resqlink-logo-horizontal.png")}
+              style={styles.logo}
+              resizeMode="contain"
+              accessibilityLabel="ResQLink logo"
+            />
 
-if (isOrganization) {
-  return (
-    <SafeAreaView style={styles.container}>
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
-      >
-        <View style={styles.header}>
-          <Image
-            source={require("../assets/images/resqlink-logo-horizontal.png")}
-            style={styles.logo}
-            resizeMode="contain"
-            accessibilityLabel="ResQLink logo"
-          />
+            <Pressable
+              style={styles.avatar}
+              onPress={() => router.push("/profile")}
+            >
+              <Text style={styles.avatarText}>
+                {firstName.charAt(0).toUpperCase()}
+              </Text>
+            </Pressable>
+          </View>
 
-          <Pressable
-  style={styles.avatar}
-  onPress={() => router.push("/profile")}
->
-  <Text style={styles.avatarText}>
-    {firstName.charAt(0).toUpperCase()}
-  </Text>
-</Pressable>
-        </View>
+          <View style={styles.welcomeSection}>
+            <Text style={styles.welcomeLabel}>
+              ADMINISTRATION PORTAL
+            </Text>
 
-        <View style={styles.welcomeSection}>
-          <Text style={styles.welcomeLabel}>
-            RELIEF ORGANIZATION PORTAL
-          </Text>
+            <Text style={styles.welcomeTitle}>
+              Welcome, {firstName}!
+            </Text>
 
-          <Text style={styles.welcomeTitle}>
-            Welcome, {firstName}!
-          </Text>
+            <Text style={styles.welcomeDescription}>
+              Manage ResQLink services, review shelter submissions,
+              and oversee community support activities.
+            </Text>
+          </View>
 
-          <Text style={styles.welcomeDescription}>
-            Review assistance requests and coordinate support
-            for people in need.
-          </Text>
-        </View>
+          <View style={styles.adminCard}>
+            <View style={styles.emergencyBadge}>
+              <View style={styles.statusDot} />
+              <Text style={styles.emergencyBadgeText}>
+                ADMINISTRATION
+              </Text>
+            </View>
 
-        <View style={styles.organizationCard}>
-          <Text style={styles.emergencyBadgeText}>
-            ORGANIZATION SERVICES
-          </Text>
+            <Text style={styles.emergencyTitle}>
+              Shelter Verification
+            </Text>
 
-          <Text style={styles.emergencyTitle}>
-            Manage Assistance Requests
-          </Text>
+            <Text style={styles.emergencyDescription}>
+              Review shelters submitted by relief organizations.
+              Verify their information or reject submissions
+              that do not meet the requirements.
+            </Text>
 
-          <Text style={styles.emergencyDescription}>
-            Review incoming requests, check requester
-            information, and respond to people who need help.
-          </Text>
+            <Button
+              title="Review Shelters  →"
+              onPress={() => router.push("/admin-shelters")}
+              style={styles.emergencyButton}
+            />
+          </View>
 
+          <View style={styles.informationCard}>
+            <Text style={styles.informationTitle}>
+              Responsible management builds trust.
+            </Text>
+
+            <Text style={styles.informationDescription}>
+              Help maintain reliable information and ensure
+              that essential community services remain accessible.
+            </Text>
+          </View>
+
+          <View style={styles.footer}>
+            <Text style={styles.footerText}>
+              Connecting People, Resources & Support.
+            </Text>
+
+            <Text style={styles.versionText}>
+              ResQLink • Administration Portal
+            </Text>
+          </View>
+        </ScrollView>
+
+        <View style={styles.logoutContainer}>
           <Button
-            title="Open Dashboard  →"
-            onPress={() => router.push("/organization-dashboard")}
-            style={styles.emergencyButton}
+            title="Sign out"
+            variant="secondary"
+            onPress={handleSignOut}
+            loading={loading}
+            style={styles.logoutButton}
           />
-          <Pressable
-  onPress={() => router.push("/organization-history")}
-  style={styles.historyButton}
->
-  <Text style={styles.historyButtonText}>
-    Request History
-  </Text>
-  
-</Pressable>
-<Button
-  title="Manage Shelters  →"
-  onPress={() => router.push("/organization-shelters")}
-/>
         </View>
+      </SafeAreaView>
+    );
+  }
 
-        <View style={styles.informationCard}>
-          <Text style={styles.informationTitle}>
-            Every response makes a difference.
-          </Text>
+  // RELIEF ORGANIZATION HOME
+  if (isOrganization) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.scrollContent}
+        >
+          <View style={styles.header}>
+            <Image
+              source={require("../assets/images/resqlink-logo-horizontal.png")}
+              style={styles.logo}
+              resizeMode="contain"
+              accessibilityLabel="ResQLink logo"
+            />
 
-          <Text style={styles.informationDescription}>
-            Your organization helps connect people with
-            essential resources and emergency support.
-          </Text>
+            <Pressable
+              style={styles.avatar}
+              onPress={() => router.push("/profile")}
+            >
+              <Text style={styles.avatarText}>
+                {firstName.charAt(0).toUpperCase()}
+              </Text>
+            </Pressable>
+          </View>
+
+          <View style={styles.welcomeSection}>
+            <Text style={styles.welcomeLabel}>
+              RELIEF ORGANIZATION PORTAL
+            </Text>
+
+            <Text style={styles.welcomeTitle}>
+              Welcome, {firstName}!
+            </Text>
+
+            <Text style={styles.welcomeDescription}>
+              Review assistance requests and coordinate support
+              for people in need.
+            </Text>
+          </View>
+
+          <View style={styles.organizationCard}>
+            <Text style={styles.emergencyBadgeText}>
+              ORGANIZATION SERVICES
+            </Text>
+
+            <Text style={styles.emergencyTitle}>
+              Manage Assistance Requests
+            </Text>
+
+            <Text style={styles.emergencyDescription}>
+              Review incoming requests, check requester
+              information, and respond to people who need help.
+            </Text>
+
+            <Button
+              title="Open Dashboard  →"
+              onPress={() => router.push("/organization-dashboard")}
+              style={styles.emergencyButton}
+            />
+
+            <View style={styles.organizationActions}>
+              <Pressable
+                onPress={() => router.push("/organization-history")}
+                style={({ pressed }) => [
+                  styles.organizationAction,
+                  pressed && styles.cardPressed,
+                ]}
+              >
+                <Text style={styles.organizationActionIcon}>↗</Text>
+                <Text style={styles.organizationActionText}>
+                  Request History
+                </Text>
+              </Pressable>
+
+              <Pressable
+                onPress={() => router.push("/organization-shelters")}
+                style={({ pressed }) => [
+                  styles.organizationAction,
+                  pressed && styles.cardPressed,
+                ]}
+              >
+                <Text style={styles.organizationActionIcon}>⌂</Text>
+                <Text style={styles.organizationActionText}>
+                  Manage Shelters
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+
+          <View style={styles.informationCard}>
+            <Text style={styles.informationTitle}>
+              Every response makes a difference.
+            </Text>
+
+            <Text style={styles.informationDescription}>
+              Your organization helps connect people with
+              essential resources and emergency support.
+            </Text>
+          </View>
+
+          <View style={styles.footer}>
+            <Text style={styles.footerText}>
+              Connecting People, Resources & Support.
+            </Text>
+
+            <Text style={styles.versionText}>
+              ResQLink • Organization Portal
+            </Text>
+          </View>
+        </ScrollView>
+
+        <View style={styles.logoutContainer}>
+          <Button
+            title="Sign out"
+            variant="secondary"
+            onPress={handleSignOut}
+            loading={loading}
+            style={styles.logoutButton}
+          />
         </View>
+      </SafeAreaView>
+    );
+  }
 
-        <View style={styles.footer}>
-          <Text style={styles.footerText}>
-            Connecting People, Resources & Support.
-          </Text>
-
-          <Text style={styles.versionText}>
-            ResQLink • Organization Portal
-          </Text>
-        </View>
-      </ScrollView>
-
-      <View style={styles.logoutContainer}>
-        <Button
-          title="Sign out"
-          variant="secondary"
-          onPress={handleSignOut}
-          loading={loading}
-          style={styles.logoutButton}
-        />
-      </View>
-    </SafeAreaView>
-  );
-}
-
-
+  // CITIZEN HOME
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
       >
-        {/* HEADER */}
         <View style={styles.header}>
           <Image
             source={require("../assets/images/resqlink-logo-horizontal.png")}
@@ -227,16 +338,15 @@ if (isOrganization) {
           />
 
           <Pressable
-  style={styles.avatar}
-  onPress={() => router.push("/profile")}
->
-  <Text style={styles.avatarText}>
-    {firstName.charAt(0).toUpperCase()}
-  </Text>
-</Pressable>
+            style={styles.avatar}
+            onPress={() => router.push("/profile")}
+          >
+            <Text style={styles.avatarText}>
+              {firstName.charAt(0).toUpperCase()}
+            </Text>
+          </Pressable>
         </View>
 
-        {/* WELCOME SECTION */}
         <View style={styles.welcomeSection}>
           <Text style={styles.welcomeLabel}>
             YOUR COMMUNITY SUPPORT PLATFORM
@@ -252,7 +362,6 @@ if (isOrganization) {
           </Text>
         </View>
 
-        {/* EMERGENCY ASSISTANCE CARD */}
         <View style={styles.emergencyCard}>
           <View style={styles.emergencyBadge}>
             <View style={styles.statusDot} />
@@ -269,14 +378,14 @@ if (isOrganization) {
             Let us know what happened. Connect with
             volunteers and relief organizations.
           </Text>
+
           <Button
-  title="Request Assistance  →"
-  onPress={() => router.push("/request-assistance")}
-  style={styles.emergencyButton}
-/>
+            title="Request Assistance  →"
+            onPress={() => router.push("/request-assistance")}
+            style={styles.emergencyButton}
+          />
         </View>
 
-        {/* QUICK ACCESS */}
         <View style={styles.sectionHeader}>
           <View>
             <Text style={styles.sectionTitle}>
@@ -308,22 +417,17 @@ if (isOrganization) {
             number="03"
             title="Accommodation"
             description="Request temporary shelter and accommodation."
-            onPress={() =>
-              handleComingSoon("Accommodation")
-            }
+            onPress={() => handleComingSoon("Accommodation")}
           />
 
           <ServiceCard
             number="04"
             title="Relief Resources"
             description="Explore available essential relief resources."
-            onPress={() =>
-              handleComingSoon("Relief Resources")
-            }
+            onPress={() => handleComingSoon("Relief Resources")}
           />
         </View>
 
-        {/* INFORMATION CARD */}
         <View style={styles.informationCard}>
           <Text style={styles.informationTitle}>
             A little preparedness goes a long way.
@@ -335,12 +439,7 @@ if (isOrganization) {
             more effectively.
           </Text>
         </View>
-        <Button
-  title="Shelter Verification"
-  onPress={() => router.push("/admin-shelters")}
-/>
 
-        {/* FOOTER */}
         <View style={styles.footer}>
           <Text style={styles.footerText}>
             Connecting People, Resources & Support.
@@ -350,24 +449,21 @@ if (isOrganization) {
             ResQLink • Community Support
           </Text>
         </View>
-
       </ScrollView>
 
-      {/* SIGN OUT */}
       <View style={styles.logoutContainer}>
         <Button
-  title="Sign out"
-  variant="secondary"
-  onPress={handleSignOut}
-  loading={loading}
-  style={styles.logoutButton}
-/>
+          title="Sign out"
+          variant="secondary"
+          onPress={handleSignOut}
+          loading={loading}
+          style={styles.logoutButton}
+        />
       </View>
     </SafeAreaView>
   );
 }
 
-// STYLES
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -380,7 +476,6 @@ const styles = StyleSheet.create({
     paddingBottom: SPACING.lg,
   },
 
-  // Header
   header: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -407,7 +502,6 @@ const styles = StyleSheet.create({
     color: COLORS.onPrimary,
   },
 
-  // Welcome
   welcomeSection: {
     marginTop: SPACING.lg,
     marginBottom: SPACING.lg,
@@ -435,18 +529,29 @@ const styles = StyleSheet.create({
     marginTop: SPACING.xs,
   },
 
-  // Emergency card
   emergencyCard: {
-  backgroundColor: COLORS.primary,
-  borderRadius: RADIUS.xl,
-  padding: SPACING.lg,
-  marginBottom: SPACING.xl,
-  shadowColor: "#173B43",
-  shadowOffset: { width: 0, height: 7 },
-  shadowOpacity: 0.16,
-  shadowRadius: 14,
-  elevation: 5,
-},
+    backgroundColor: COLORS.primary,
+    borderRadius: RADIUS.xl,
+    padding: SPACING.lg,
+    marginBottom: SPACING.xl,
+    shadowColor: "#173B43",
+    shadowOffset: { width: 0, height: 7 },
+    shadowOpacity: 0.16,
+    shadowRadius: 14,
+    elevation: 5,
+  },
+
+  adminCard: {
+    backgroundColor: COLORS.primary,
+    borderRadius: RADIUS.xl,
+    padding: SPACING.lg,
+    marginBottom: SPACING.xl,
+    shadowColor: "#173B43",
+    shadowOffset: { width: 0, height: 7 },
+    shadowOpacity: 0.16,
+    shadowRadius: 14,
+    elevation: 5,
+  },
 
   emergencyBadge: {
     flexDirection: "row",
@@ -490,31 +595,19 @@ const styles = StyleSheet.create({
   },
 
   emergencyButton: {
-  backgroundColor: COLORS.accent,
-  borderWidth: 0,
-  borderRadius: RADIUS.full,
-  minHeight: 54,
-  paddingHorizontal: SPACING.lg,
-  marginTop: SPACING.lg,
-  shadowColor: "#102F36",
-  shadowOffset: { width: 0, height: 4 },
-  shadowOpacity: 0.18,
-  shadowRadius: 8,
-  elevation: 4,
-},
-
-  emergencyButtonText: {
-    fontFamily: FONTS.semibold,
-    fontSize: 14,
-    color: COLORS.white,
+    backgroundColor: COLORS.accent,
+    borderWidth: 0,
+    borderRadius: RADIUS.full,
+    minHeight: 54,
+    paddingHorizontal: SPACING.lg,
+    marginTop: SPACING.lg,
+    shadowColor: "#102F36",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.18,
+    shadowRadius: 8,
+    elevation: 4,
   },
 
-  emergencyArrow: {
-    fontSize: 22,
-    color: COLORS.white,
-  },
-
-  // Quick access
   sectionHeader: {
     marginBottom: SPACING.md,
   },
@@ -539,35 +632,35 @@ const styles = StyleSheet.create({
   },
 
   serviceCard: {
-  width: "48%",
-  minHeight: 170,
-  backgroundColor: COLORS.surface,
-  borderWidth: 1,
-  borderColor: COLORS.border,
-  borderRadius: RADIUS.lg,
-  padding: SPACING.md,
-  marginBottom: SPACING.md,
-  shadowColor: "#244D55",
-  shadowOffset: { width: 0, height: 3 },
-  shadowOpacity: 0.08,
-  shadowRadius: 9,
-  elevation: 2,
-},
+    width: "48%",
+    minHeight: 170,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: RADIUS.lg,
+    padding: SPACING.md,
+    marginBottom: SPACING.md,
+    shadowColor: "#244D55",
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.08,
+    shadowRadius: 9,
+    elevation: 2,
+  },
 
   cardPressed: {
-  opacity: 0.88,
-  transform: [{ scale: 0.98 }],
-},
+    opacity: 0.88,
+    transform: [{ scale: 0.98 }],
+  },
 
   serviceIcon: {
-  width: 40,
-  height: 40,
-  backgroundColor: COLORS.background,
-  borderRadius: RADIUS.md,
-  justifyContent: "center",
-  alignItems: "center",
-  marginBottom: SPACING.md,
-},
+    width: 40,
+    height: 40,
+    backgroundColor: COLORS.background,
+    borderRadius: RADIUS.md,
+    justifyContent: "center",
+    alignItems: "center",
+    marginBottom: SPACING.md,
+  },
 
   serviceNumber: {
     fontFamily: FONTS.bold,
@@ -582,12 +675,12 @@ const styles = StyleSheet.create({
   },
 
   serviceDescription: {
-  fontFamily: FONTS.body,
-  fontSize: 12,
-  lineHeight: 18,
-  color: COLORS.muted,
-  marginTop: SPACING.xs,
-},
+    fontFamily: FONTS.body,
+    fontSize: 12,
+    lineHeight: 18,
+    color: COLORS.muted,
+    marginTop: SPACING.xs,
+  },
 
   cardArrow: {
     fontFamily: FONTS.semibold,
@@ -596,15 +689,14 @@ const styles = StyleSheet.create({
     marginTop: SPACING.sm,
   },
 
-  // Information
   informationCard: {
-  backgroundColor: "#EAE5D7",
-  borderRadius: RADIUS.lg,
-  padding: SPACING.lg,
-  marginTop: SPACING.sm,
-  borderWidth: 1,
-  borderColor: "rgba(36, 77, 64, 0.08)",
-},
+    backgroundColor: "#EAE5D7",
+    borderRadius: RADIUS.lg,
+    padding: SPACING.lg,
+    marginTop: SPACING.sm,
+    borderWidth: 1,
+    borderColor: "rgba(36, 77, 64, 0.08)",
+  },
 
   informationTitle: {
     fontFamily: FONTS.semibold,
@@ -620,7 +712,6 @@ const styles = StyleSheet.create({
     marginTop: SPACING.sm,
   },
 
-  // Footer
   footer: {
     alignItems: "center",
     marginTop: SPACING.xl,
@@ -640,7 +731,6 @@ const styles = StyleSheet.create({
     marginTop: SPACING.xs,
   },
 
-  // Logout
   logoutContainer: {
     backgroundColor: COLORS.background,
     borderTopWidth: 1,
@@ -650,58 +740,60 @@ const styles = StyleSheet.create({
   },
 
   logoutButton: {
-  minHeight: 50,
-  borderRadius: RADIUS.full,
-  borderWidth: 1,
-  borderColor: COLORS.border,
-  alignItems: "center",
-  justifyContent: "center",
-  backgroundColor: COLORS.surface,
-  shadowColor: "#244D55",
-  shadowOffset: { width: 0, height: 2 },
-  shadowOpacity: 0.07,
-  shadowRadius: 6,
-  elevation: 2,
-},
-
-  logoutText: {
-    fontFamily: FONTS.semibold,
-    fontSize: 13,
-    color: COLORS.primary,
+    minHeight: 50,
+    borderRadius: RADIUS.full,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: COLORS.surface,
+    shadowColor: "#244D55",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.07,
+    shadowRadius: 6,
+    elevation: 2,
   },
 
-  buttonPressed: {
-  opacity: 0.85,
-  transform: [{ scale: 0.985 }],
-},
+  organizationCard: {
+    backgroundColor: COLORS.primary,
+    borderRadius: RADIUS.xl,
+    padding: SPACING.lg,
+    marginBottom: SPACING.xl,
+    shadowColor: "#173B43",
+    shadowOffset: { width: 0, height: 7 },
+    shadowOpacity: 0.16,
+    shadowRadius: 14,
+    elevation: 5,
+  },
 
-// Organization
-organizationCard: {
-  backgroundColor: COLORS.primary,
-  borderRadius: RADIUS.xl,
-  padding: SPACING.lg,
-  marginBottom: SPACING.xl,
-  shadowColor: "#173B43",
-  shadowOffset: { width: 0, height: 7 },
-  shadowOpacity: 0.16,
-  shadowRadius: 14,
-  elevation: 5,
-},
+  organizationActions: {
+    flexDirection: "row",
+    gap: SPACING.sm,
+    marginTop: SPACING.md,
+  },
 
-historyButton: {
-  marginTop: SPACING.md,
-  minHeight: 54,
-  borderRadius: RADIUS.full,
-  borderWidth: 1.5,
-  borderColor: COLORS.onPrimary,
-  backgroundColor: "transparent",
-  alignItems: "center",
-  justifyContent: "center",
-},
+  organizationAction: {
+    flex: 1,
+    minHeight: 58,
+    borderRadius: RADIUS.lg,
+    borderWidth: 1,
+    borderColor: "rgba(241,232,214,0.45)",
+    backgroundColor: "rgba(255,255,255,0.07)",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: SPACING.xs,
+  },
 
-historyButtonText: {
-  color: COLORS.onPrimary,
-  fontFamily: FONTS.semibold,
-  fontSize: 15,
-},
+  organizationActionIcon: {
+    fontSize: 17,
+    color: COLORS.onPrimary,
+    marginBottom: 3,
+  },
+
+  organizationActionText: {
+    fontFamily: FONTS.semibold,
+    fontSize: 11,
+    color: COLORS.onPrimary,
+    textAlign: "center",
+  },
 });
