@@ -162,6 +162,13 @@ export default function HomeScreen() {
             />
           </View>
 
+          <Button
+  title="Manage Users  →"
+  variant="secondary"
+  onPress={() => router.push("/admin-users")}
+  style={{ marginTop: -SPACING.md, marginBottom: SPACING.lg }}
+/>
+
           <View style={styles.informationCard}>
             <Text style={styles.informationTitle}>
               Responsible management builds trust.
