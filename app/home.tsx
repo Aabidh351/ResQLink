@@ -167,7 +167,12 @@ if (isOrganization) {
   <Text style={styles.historyButtonText}>
     Request History
   </Text>
+  
 </Pressable>
+<Button
+  title="Manage Shelters  →"
+  onPress={() => router.push("/organization-shelters")}
+/>
         </View>
 
         <View style={styles.informationCard}>
@@ -296,9 +301,7 @@ if (isOrganization) {
             number="02"
             title="Find Shelters"
             description="Discover nearby emergency shelters."
-            onPress={() =>
-              handleComingSoon("Find Shelters")
-            }
+            onPress={() => router.push("/find-shelters")}
           />
 
           <ServiceCard
@@ -332,6 +335,10 @@ if (isOrganization) {
             more effectively.
           </Text>
         </View>
+        <Button
+  title="Shelter Verification"
+  onPress={() => router.push("/admin-shelters")}
+/>
 
         {/* FOOTER */}
         <View style={styles.footer}>
