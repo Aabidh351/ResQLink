@@ -116,11 +116,14 @@ if (isOrganization) {
             accessibilityLabel="ResQLink logo"
           />
 
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>
-              {firstName.charAt(0).toUpperCase()}
-            </Text>
-          </View>
+          <Pressable
+  style={styles.avatar}
+  onPress={() => router.push("/profile")}
+>
+  <Text style={styles.avatarText}>
+    {firstName.charAt(0).toUpperCase()}
+  </Text>
+</Pressable>
         </View>
 
         <View style={styles.welcomeSection}>
@@ -218,11 +221,14 @@ if (isOrganization) {
             accessibilityLabel="ResQLink logo"
           />
 
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>
-              {firstName.charAt(0).toUpperCase()}
-            </Text>
-          </View>
+          <Pressable
+  style={styles.avatar}
+  onPress={() => router.push("/profile")}
+>
+  <Text style={styles.avatarText}>
+    {firstName.charAt(0).toUpperCase()}
+  </Text>
+</Pressable>
         </View>
 
         {/* WELCOME SECTION */}
