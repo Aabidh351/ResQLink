@@ -1,3 +1,7 @@
+<<<<<<< HEAD
+=======
+
+>>>>>>> bcf9b7f0cfc19ebdc986de2d8dd907b8d57c08c7
 import { useState } from "react";
 import {
   View,
@@ -20,7 +24,12 @@ import Button from "../components/ui/Button";
 
 export default function ProfileScreen() {
   const { data: session } = authClient.useSession();
+  //testing purpose
+<<<<<<< HEAD
  //just to test
+=======
+
+>>>>>>> bcf9b7f0cfc19ebdc986de2d8dd907b8d57c08c7
   const [loading, setLoading] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
 
@@ -674,6 +683,7 @@ const styles = StyleSheet.create({
     marginTop: SPACING.lg,
   },
 });
+<<<<<<< HEAD
 
 import { useState } from "react";
 import {
@@ -906,3 +916,5 @@ const styles = StyleSheet.create({
     marginTop: SPACING.xl,
   },
 });
+=======
+>>>>>>> bcf9b7f0cfc19ebdc986de2d8dd907b8d57c08c7
