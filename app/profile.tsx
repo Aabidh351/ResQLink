@@ -30,6 +30,7 @@ export default function ProfileScreen() {
   const displayName = user?.name || "Not available";
   const email = user?.email || "Not available";
   const phone = user?.phone || "Not provided";
+  const firstName = displayName.split(" ")[0];
 
   const roleLabels: Record<string, string> = {
     citizen: "Citizen / Requester",
@@ -143,9 +144,14 @@ export default function ProfileScreen() {
             <Text style={styles.heading}>My Profile</Text>
           </View>
 
-          <View style={styles.brandMark}>
-            <Text style={styles.brandMarkText}>R</Text>
-          </View>
+          <Pressable
+            style={styles.brandMark}
+            onPress={() => router.push("/home")}
+          >
+            <Text style={styles.brandMarkText}>
+              {firstName.charAt(0).toUpperCase()}
+            </Text>
+          </Pressable>
         </View>
 
         {/* PROFILE HEADER */}
