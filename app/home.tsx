@@ -461,7 +461,11 @@ export default function HomeScreen() {
             number="03"
             title="Accommodation"
             description="Request temporary shelter and accommodation."
+<<<<<<< HEAD
+            onPress={() => router.push("/accommodations/new")}
+=======
             onPress={() => handleComingSoon("Accommodation")}
+>>>>>>> bcf9b7f0cfc19ebdc986de2d8dd907b8d57c08c7
           />
 
           <ServiceCard
