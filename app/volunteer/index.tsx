@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import {
   Alert,
@@ -16,12 +15,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { authClient } from "../../lib/auth-client";
 import Button from "../../components/ui/Button";
 
-import {
-  COLORS,
-  FONTS,
-  SPACING,
-  RADIUS,
-} from "../../constants/theme";
+import { COLORS, FONTS, SPACING, RADIUS } from "../../constants/theme";
 
 // Reusable volunteer action card
 type ActionCardProps = {
@@ -31,46 +25,24 @@ type ActionCardProps = {
   onPress: () => void;
 };
 
-function ActionCard({
-  icon,
-  title,
-  description,
-  onPress,
-}: ActionCardProps) {
+function ActionCard({ icon, title, description, onPress }: ActionCardProps) {
   return (
     <Pressable
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.actionCard,
-        pressed && styles.pressed,
-      ]}
+      style={({ pressed }) => [styles.actionCard, pressed && styles.pressed]}
     >
       <View style={styles.actionIcon}>
-        <Ionicons
-          name={icon}
-          size={23}
-          color={COLORS.primary}
-        />
+        <Ionicons name={icon} size={23} color={COLORS.primary} />
       </View>
 
-      <Text style={styles.actionTitle}>
-        {title}
-      </Text>
+      <Text style={styles.actionTitle}>{title}</Text>
 
-      <Text style={styles.actionDescription}>
-        {description}
-      </Text>
+      <Text style={styles.actionDescription}>{description}</Text>
 
       <View style={styles.actionFooter}>
-        <Text style={styles.actionLink}>
-          Explore
-        </Text>
+        <Text style={styles.actionLink}>Explore</Text>
 
-        <Ionicons
-          name="arrow-forward"
-          size={16}
-          color={COLORS.accent}
-        />
+        <Ionicons name="arrow-forward" size={16} color={COLORS.accent} />
       </View>
     </Pressable>
   );
@@ -82,23 +54,14 @@ type MetricCardProps = {
   label: string;
 };
 
-function MetricCard({
-  icon,
-  label,
-}: MetricCardProps) {
+function MetricCard({ icon, label }: MetricCardProps) {
   return (
     <View style={styles.metricCard}>
-      <Ionicons
-        name={icon}
-        size={22}
-        color={COLORS.accent}
-      />
+      <Ionicons name={icon} size={22} color={COLORS.accent} />
 
       <Text style={styles.metricValue}>—</Text>
 
-      <Text style={styles.metricLabel}>
-        {label}
-      </Text>
+      <Text style={styles.metricLabel}>{label}</Text>
     </View>
   );
 }
@@ -108,8 +71,7 @@ export default function VolunteerDashboard() {
 
   const [loading, setLoading] = useState(false);
 
-  const displayName =
-    session?.user.name?.trim() || "Volunteer";
+  const displayName = session?.user.name?.trim() || "Volunteer";
 
   const firstName = displayName.split(" ")[0];
 
@@ -117,7 +79,7 @@ export default function VolunteerDashboard() {
   const handleComingSoon = (feature: string) => {
     Alert.alert(
       feature,
-      "This volunteer feature is currently under development."
+      "This volunteer feature is currently under development.",
     );
   };
 
@@ -135,10 +97,7 @@ export default function VolunteerDashboard() {
 
       router.replace("/");
     } catch {
-      Alert.alert(
-        "Error",
-        "Unable to sign out. Please try again."
-      );
+      Alert.alert("Error", "Unable to sign out. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -150,7 +109,6 @@ export default function VolunteerDashboard() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
       >
-
         {/* HEADER */}
         <View style={styles.header}>
           <Image
@@ -172,17 +130,13 @@ export default function VolunteerDashboard() {
 
         {/* WELCOME */}
         <View style={styles.welcomeSection}>
-          <Text style={styles.eyebrow}>
-            VOLUNTEER PORTAL
-          </Text>
+          <Text style={styles.eyebrow}>VOLUNTEER PORTAL</Text>
 
-          <Text style={styles.welcomeTitle}>
-            Welcome, {firstName}!
-          </Text>
+          <Text style={styles.welcomeTitle}>Welcome, {firstName}!</Text>
 
           <Text style={styles.welcomeDescription}>
-            Your time and dedication can make a
-            real difference in someone's life.
+            Your time and dedication can make a real difference in someone's
+            life.
           </Text>
         </View>
 
@@ -196,14 +150,11 @@ export default function VolunteerDashboard() {
             />
           </View>
 
-          <Text style={styles.heroTitle}>
-            Be Someone's Helping Hand
-          </Text>
+          <Text style={styles.heroTitle}>Be Someone's Helping Hand</Text>
 
           <Text style={styles.heroDescription}>
-            Find people who need assistance, respond
-            to emergency requests and help your
-            community recover.
+            Find people who need assistance, respond to emergency requests and
+            help your community recover.
           </Text>
 
           <Pressable
@@ -211,19 +162,13 @@ export default function VolunteerDashboard() {
               styles.heroButton,
               pressed && styles.pressed,
             ]}
-            onPress={() =>
-              handleComingSoon("Available Requests")
-            }
+            onPress={() => router.push("/volunteer/available-requests")}
           >
             <Text style={styles.heroButtonText}>
               Explore Assistance Requests
             </Text>
 
-            <Ionicons
-              name="arrow-forward"
-              size={18}
-              color={COLORS.primary}
-            />
+            <Ionicons name="arrow-forward" size={18} color={COLORS.primary} />
           </Pressable>
         </View>
 
@@ -238,9 +183,7 @@ export default function VolunteerDashboard() {
           </View>
 
           <View style={styles.availabilityContent}>
-            <Text style={styles.availabilityTitle}>
-              Volunteer Availability
-            </Text>
+            <Text style={styles.availabilityTitle}>Volunteer Availability</Text>
 
             <Text style={styles.availabilityDescription}>
               Your availability settings will appear here.
@@ -248,18 +191,14 @@ export default function VolunteerDashboard() {
           </View>
 
           <View style={styles.pendingBadge}>
-            <Text style={styles.pendingText}>
-              Not set
-            </Text>
+            <Text style={styles.pendingText}>Not set</Text>
           </View>
         </View>
 
         {/* TASK OVERVIEW */}
         <View style={styles.sectionHeader}>
           <View>
-            <Text style={styles.sectionTitle}>
-              Your Activity
-            </Text>
+            <Text style={styles.sectionTitle}>Your Activity</Text>
 
             <Text style={styles.sectionSubtitle}>
               Overview of your volunteer activities
@@ -268,33 +207,21 @@ export default function VolunteerDashboard() {
         </View>
 
         <View style={styles.metricGrid}>
-          <MetricCard
-            icon="search-outline"
-            label="Available Requests"
-          />
+          <MetricCard icon="search-outline" label="Available Requests" />
 
-          <MetricCard
-            icon="clipboard-outline"
-            label="Assigned Tasks"
-          />
+          <MetricCard icon="clipboard-outline" label="Assigned Tasks" />
 
-          <MetricCard
-            icon="checkmark-circle-outline"
-            label="Completed Tasks"
-          />
+          <MetricCard icon="checkmark-circle-outline" label="Completed Tasks" />
         </View>
 
         <Text style={styles.dataNote}>
-          Task statistics will appear here after
-          connecting the volunteer APIs.
+          Task statistics will appear here after connecting the volunteer APIs.
         </Text>
 
         {/* VOLUNTEER SERVICES */}
         <View style={styles.sectionHeader}>
           <View>
-            <Text style={styles.sectionTitle}>
-              Volunteer Services
-            </Text>
+            <Text style={styles.sectionTitle}>Volunteer Services</Text>
 
             <Text style={styles.sectionSubtitle}>
               Manage your assistance activities
@@ -307,27 +234,21 @@ export default function VolunteerDashboard() {
             icon="search-outline"
             title="Available Requests"
             description="Find people who need emergency assistance."
-            onPress={() =>
-              handleComingSoon("Available Requests")
-            }
+            onPress={() => router.push("/volunteer/available-requests")}
           />
 
           <ActionCard
             icon="briefcase-outline"
             title="My Tasks"
             description="Review and manage your assigned tasks."
-            onPress={() =>
-              handleComingSoon("My Assigned Tasks")
-            }
+            onPress={() => handleComingSoon("My Assigned Tasks")}
           />
 
           <ActionCard
             icon="time-outline"
             title="Task History"
             description="View your previous volunteer activities."
-            onPress={() =>
-              handleComingSoon("Task History")
-            }
+            onPress={() => handleComingSoon("Task History")}
           />
 
           <ActionCard
@@ -347,13 +268,11 @@ export default function VolunteerDashboard() {
           />
 
           <View style={styles.infoContent}>
-            <Text style={styles.infoTitle}>
-              Every Contribution Matters
-            </Text>
+            <Text style={styles.infoTitle}>Every Contribution Matters</Text>
 
             <Text style={styles.infoDescription}>
-              Respond responsibly to assistance requests
-              and keep your task information updated.
+              Respond responsibly to assistance requests and keep your task
+              information updated.
             </Text>
           </View>
         </View>
@@ -364,11 +283,8 @@ export default function VolunteerDashboard() {
             Connecting People, Resources & Support.
           </Text>
 
-          <Text style={styles.versionText}>
-            ResQLink • Volunteer Portal
-          </Text>
+          <Text style={styles.versionText}>ResQLink • Volunteer Portal</Text>
         </View>
-
       </ScrollView>
 
       {/* SIGN OUT */}
