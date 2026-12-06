@@ -241,7 +241,7 @@ export default function VolunteerDashboard() {
             icon="briefcase-outline"
             title="My Tasks"
             description="Review and manage your assigned tasks."
-            onPress={() => handleComingSoon("My Assigned Tasks")}
+            onPress={() => router.push("/volunteer/my-tasks")}
           />
 
           <ActionCard
