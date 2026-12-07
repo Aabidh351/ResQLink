@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
 
 import { authClient } from "../lib/auth-client";
 import {
@@ -20,7 +21,6 @@ import {
   RADIUS,
 } from "../constants/theme";
 import Button from "../components/ui/Button";
-import { Ionicons } from "@expo/vector-icons";
 
 type ServiceCardProps = {
   number: string;
@@ -161,62 +161,67 @@ export default function HomeScreen() {
               onPress={() => router.push("/admin-shelters")}
               style={styles.emergencyButton}
             />
-            
           </View>
-          
 
           <Pressable
-  style={styles.adminActionCard}
-  onPress={() => router.push("/admin-users")}
->
-  <View style={styles.adminActionIcon}>
-    <Ionicons
-      name="people-outline"
-      size={24}
-      color={COLORS.primary}
-    />
-  </View>
+            style={styles.adminActionCard}
+            onPress={() => router.push("/admin-users")}
+          >
+            <View style={styles.adminActionIcon}>
+              <Ionicons
+                name="people-outline"
+                size={24}
+                color={COLORS.primary}
+              />
+            </View>
 
-  <View style={styles.adminActionContent}>
-    <Text style={styles.adminActionTitle}>Manage Users</Text>
-    <Text style={styles.adminActionDescription}>
-      View users and manage their account roles.
-    </Text>
-  </View>
+            <View style={styles.adminActionContent}>
+              <Text style={styles.adminActionTitle}>
+                Manage Users
+              </Text>
 
-  <Ionicons
-    name="arrow-forward-circle"
-    size={24}
-    color={COLORS.accent}
-  />
-</Pressable>
-<Pressable
-  style={styles.adminActionCard}
-  onPress={() => router.push("/admin-organization-applications")}
->
-  <View style={styles.adminActionIcon}>
-    <Ionicons
-      name="business-outline"
-      size={24}
-      color={COLORS.primary}
-    />
-  </View>
+              <Text style={styles.adminActionDescription}>
+                View users and manage their account roles.
+              </Text>
+            </View>
 
-  <View style={styles.adminActionContent}>
-    <Text style={styles.adminActionTitle}>
-      Organization Applications
-    </Text>
-    <Text style={styles.adminActionDescription}>
-      Review and approve relief organization applications.
-    </Text>
-  </View>
+            <Ionicons
+              name="arrow-forward-circle"
+              size={24}
+              color={COLORS.accent}
+            />
+          </Pressable>
 
-  <Ionicons
-    name="arrow-forward-circle"
-    size={24}
-    color={COLORS.accent}
-  />
-</Pressable>
+          <Pressable
+            style={styles.adminActionCard}
+            onPress={() =>
+              router.push("/admin-organization-applications")
+            }
+          >
+            <View style={styles.adminActionIcon}>
+              <Ionicons
+                name="business-outline"
+                size={24}
+                color={COLORS.primary}
+              />
+            </View>
+
+            <View style={styles.adminActionContent}>
+              <Text style={styles.adminActionTitle}>
+                Organization Applications
+              </Text>
+
+              <Text style={styles.adminActionDescription}>
+                Review and approve relief organization applications.
+              </Text>
+            </View>
+
+            <Ionicons
+              name="arrow-forward-circle"
+              size={24}
+              color={COLORS.accent}
+            />
+          </Pressable>
 
           <View style={styles.informationCard}>
             <Text style={styles.informationTitle}>
@@ -315,20 +320,20 @@ export default function HomeScreen() {
             />
 
             <View style={styles.organizationActions}>
-  <Button
-    title="Request History"
-    variant="secondary"
-    onPress={() => router.push("/organization-history")}
-    style={styles.organizationActionButton}
-  />
+              <Button
+                title="Request History"
+                variant="secondary"
+                onPress={() => router.push("/organization-history")}
+                style={styles.organizationActionButton}
+              />
 
-  <Button
-    title="Manage Shelters"
-    variant="secondary"
-    onPress={() => router.push("/organization-shelters")}
-    style={styles.organizationActionButton}
-  />
-</View>
+              <Button
+                title="Manage Shelters"
+                variant="secondary"
+                onPress={() => router.push("/organization-shelters")}
+                style={styles.organizationActionButton}
+              />
+            </View>
           </View>
 
           <View style={styles.informationCard}>
@@ -461,11 +466,7 @@ export default function HomeScreen() {
             number="03"
             title="Accommodation"
             description="Request temporary shelter and accommodation."
-<<<<<<< HEAD
             onPress={() => router.push("/accommodations/new")}
-=======
-            onPress={() => handleComingSoon("Accommodation")}
->>>>>>> bcf9b7f0cfc19ebdc986de2d8dd907b8d57c08c7
           />
 
           <ServiceCard
@@ -474,65 +475,65 @@ export default function HomeScreen() {
             description="Explore available essential relief resources."
             onPress={() => handleComingSoon("Relief Resources")}
           />
-
-          
         </View>
+
         <Pressable
-  style={styles.organizationApplicationCard}
-  onPress={() => router.push("/organization-application")}
->
-  <View style={styles.organizationIcon}>
-    <Ionicons
-      name="business-outline"
-      size={25}
-      color={COLORS.primary}
-    />
-  </View>
+          style={styles.organizationApplicationCard}
+          onPress={() => router.push("/organization-application")}
+        >
+          <View style={styles.organizationIcon}>
+            <Ionicons
+              name="business-outline"
+              size={25}
+              color={COLORS.primary}
+            />
+          </View>
 
-  <View style={styles.organizationContent}>
-    <Text style={styles.organizationTitle}>
-      Become a Relief Organization
-    </Text>
+          <View style={styles.organizationContent}>
+            <Text style={styles.organizationTitle}>
+              Become a Relief Organization
+            </Text>
 
-    <Text style={styles.organizationDescription}>
-      Apply to join our relief network and help communities in need.
-    </Text>
-  </View>
+            <Text style={styles.organizationDescription}>
+              Apply to join our relief network and help communities in need.
+            </Text>
+          </View>
 
-  <Ionicons
-    name="arrow-forward-circle"
-    size={25}
-    color={COLORS.accent}
-  />
-</Pressable>
-<Pressable
-  style={styles.applicationStatusCard}
-  onPress={() => router.push("/organization-application-status")}
->
-  <View style={styles.applicationStatusIcon}>
-    <Ionicons
-      name="document-text-outline"
-      size={25}
-      color={COLORS.primary}
-    />
-  </View>
+          <Ionicons
+            name="arrow-forward-circle"
+            size={25}
+            color={COLORS.accent}
+          />
+        </Pressable>
 
-  <View style={styles.applicationStatusContent}>
-    <Text style={styles.applicationStatusTitle}>
-      Organization Application
-    </Text>
+        <Pressable
+          style={styles.applicationStatusCard}
+          onPress={() => router.push("/organization-application-status")}
+        >
+          <View style={styles.applicationStatusIcon}>
+            <Ionicons
+              name="document-text-outline"
+              size={25}
+              color={COLORS.primary}
+            />
+          </View>
 
-    <Text style={styles.applicationStatusDescription}>
-      Check your application status and review updates from administrators.
-    </Text>
-  </View>
+          <View style={styles.applicationStatusContent}>
+            <Text style={styles.applicationStatusTitle}>
+              Organization Application
+            </Text>
 
-  <Ionicons
-    name="chevron-forward"
-    size={22}
-    color={COLORS.accent}
-  />
-</Pressable>
+            <Text style={styles.applicationStatusDescription}>
+              Check your application status and review updates from administrators.
+            </Text>
+          </View>
+
+          <Ionicons
+            name="chevron-forward"
+            size={22}
+            color={COLORS.accent}
+          />
+        </Pressable>
 
         <View style={styles.informationCard}>
           <Text style={styles.informationTitle}>
@@ -860,194 +861,159 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
 
-  organizationCard: {
-  flexDirection: "row",
-  alignItems: "center",
-  backgroundColor: COLORS.surface,
-  borderWidth: 1,
-  borderColor: COLORS.border,
-  borderRadius: RADIUS.lg,
-  padding: SPACING.md,
-  marginTop: SPACING.md,
-  elevation: 3,
-  shadowColor: "#000",
-  shadowOffset: { width: 0, height: 3 },
-  shadowOpacity: 0.08,
-  shadowRadius: 6,
-},
-
-
-  organizationAction: {
-    flex: 1,
-    minHeight: 58,
-    borderRadius: RADIUS.lg,
-    borderWidth: 1,
-    borderColor: "rgba(241,232,214,0.45)",
-    backgroundColor: "rgba(255,255,255,0.07)",
-    alignItems: "center",
+  organizationIcon: {
+    width: 50,
+    height: 50,
+    borderRadius: RADIUS.md,
+    backgroundColor: "#E8EFED",
     justifyContent: "center",
-    paddingHorizontal: SPACING.xs,
+    alignItems: "center",
+    marginRight: SPACING.md,
   },
 
-  organizationActionIcon: {
-    fontSize: 17,
-    color: COLORS.onPrimary,
-    marginBottom: 3,
+  organizationContent: {
+    flex: 1,
   },
 
-  organizationActionText: {
+  organizationTitle: {
     fontFamily: FONTS.semibold,
-    fontSize: 11,
-    color: COLORS.onPrimary,
-    textAlign: "center",
+    fontSize: 15,
+    color: COLORS.primary,
+    marginBottom: 4,
   },
-  
 
-organizationIcon: {
-  width: 50,
-  height: 50,
-  borderRadius: RADIUS.md,
-  backgroundColor: "#E8EFED",
-  justifyContent: "center",
-  alignItems: "center",
-  marginRight: SPACING.md,
-},
+  organizationDescription: {
+    fontFamily: FONTS.body,
+    fontSize: 11,
+    lineHeight: 17,
+    color: COLORS.muted,
+  },
 
-organizationContent: {
-  flex: 1,
-},
+  applicationStatusCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: RADIUS.lg,
+    padding: SPACING.md,
+    marginTop: SPACING.md,
+    elevation: 3,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+  },
 
-organizationTitle: {
-  fontFamily: FONTS.semibold,
-  fontSize: 15,
-  color: COLORS.primary,
-  marginBottom: 4,
-},
+  applicationStatusIcon: {
+    width: 50,
+    height: 50,
+    borderRadius: RADIUS.md,
+    backgroundColor: "#E8EFED",
+    justifyContent: "center",
+    alignItems: "center",
+    marginRight: SPACING.md,
+  },
 
-organizationDescription: {
-  fontFamily: FONTS.body,
-  fontSize: 11,
-  lineHeight: 17,
-  color: COLORS.muted,
-},
-applicationStatusCard: {
-  flexDirection: "row",
-  alignItems: "center",
-  backgroundColor: COLORS.surface,
-  borderWidth: 1,
-  borderColor: COLORS.border,
-  borderRadius: RADIUS.lg,
-  padding: SPACING.md,
-  marginTop: SPACING.md,
-  elevation: 3,
-  shadowColor: "#000",
-  shadowOffset: { width: 0, height: 3 },
-  shadowOpacity: 0.08,
-  shadowRadius: 6,
-},
+  applicationStatusContent: {
+    flex: 1,
+  },
 
-applicationStatusIcon: {
-  width: 50,
-  height: 50,
-  borderRadius: RADIUS.md,
-  backgroundColor: "#E8EFED",
-  justifyContent: "center",
-  alignItems: "center",
-  marginRight: SPACING.md,
-},
+  applicationStatusTitle: {
+    fontFamily: FONTS.semibold,
+    fontSize: 15,
+    color: COLORS.primary,
+    marginBottom: 4,
+  },
 
-applicationStatusContent: {
-  flex: 1,
-},
+  applicationStatusDescription: {
+    fontFamily: FONTS.body,
+    fontSize: 11,
+    lineHeight: 17,
+    color: COLORS.muted,
+  },
 
-applicationStatusTitle: {
-  fontFamily: FONTS.semibold,
-  fontSize: 15,
-  color: COLORS.primary,
-  marginBottom: 4,
-},
+  adminActionCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: RADIUS.lg,
+    padding: SPACING.md,
+    marginTop: SPACING.md,
+    elevation: 3,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+  },
 
-applicationStatusDescription: {
-  fontFamily: FONTS.body,
-  fontSize: 11,
-  lineHeight: 17,
-  color: COLORS.muted,
-},
-adminActionCard: {
-  flexDirection: "row",
-  alignItems: "center",
-  backgroundColor: COLORS.surface,
-  borderWidth: 1,
-  borderColor: COLORS.border,
-  borderRadius: RADIUS.lg,
-  padding: SPACING.md,
-  marginTop: SPACING.md,
-  elevation: 3,
-  shadowColor: "#000",
-  shadowOffset: { width: 0, height: 3 },
-  shadowOpacity: 0.08,
-  shadowRadius: 6,
-},
-adminActionIcon: {
-  width: 50,
-  height: 50,
-  borderRadius: RADIUS.md,
-  backgroundColor: "#E8EFED",
-  justifyContent: "center",
-  alignItems: "center",
-  marginRight: SPACING.md,
-},
-adminActionContent: {
-  flex: 1,
-},
-adminActionTitle: {
-  fontFamily: FONTS.semibold,
-  fontSize: 15,
-  color: COLORS.primary,
-  marginBottom: 4,
-},
-adminActionDescription: {
-  fontFamily: FONTS.body,
-  fontSize: 11,
-  lineHeight: 17,
-  color: COLORS.muted,
-},
-organizationDashboardCard: {
-  backgroundColor: COLORS.primary,
-  borderRadius: RADIUS.xl,
-  padding: SPACING.lg,
-  marginBottom: SPACING.xl,
-  shadowColor: "#173B43",
-  shadowOffset: { width: 0, height: 7 },
-  shadowOpacity: 0.16,
-  shadowRadius: 14,
-  elevation: 5,
-},
+  adminActionIcon: {
+    width: 50,
+    height: 50,
+    borderRadius: RADIUS.md,
+    backgroundColor: "#E8EFED",
+    justifyContent: "center",
+    alignItems: "center",
+    marginRight: SPACING.md,
+  },
 
-organizationActions: {
-  flexDirection: "row",
-  gap: SPACING.sm,
-  marginTop: SPACING.md,
-},
+  adminActionContent: {
+    flex: 1,
+  },
 
-organizationActionButton: {
-  flex: 1,
-  minHeight: 52,
-  paddingHorizontal: SPACING.sm,
-},
-organizationApplicationCard: {
-  flexDirection: "row",
-  alignItems: "center",
-  backgroundColor: COLORS.surface,
-  borderWidth: 1,
-  borderColor: COLORS.border,
-  borderRadius: RADIUS.lg,
-  padding: SPACING.md,
-  marginTop: SPACING.md,
-  elevation: 3,
-  shadowColor: "#000",
-  shadowOffset: { width: 0, height: 3 },
-  shadowOpacity: 0.08,
-  shadowRadius: 6,
-},
+  adminActionTitle: {
+    fontFamily: FONTS.semibold,
+    fontSize: 15,
+    color: COLORS.primary,
+    marginBottom: 4,
+  },
+
+  adminActionDescription: {
+    fontFamily: FONTS.body,
+    fontSize: 11,
+    lineHeight: 17,
+    color: COLORS.muted,
+  },
+
+  organizationDashboardCard: {
+    backgroundColor: COLORS.primary,
+    borderRadius: RADIUS.xl,
+    padding: SPACING.lg,
+    marginBottom: SPACING.xl,
+    shadowColor: "#173B43",
+    shadowOffset: { width: 0, height: 7 },
+    shadowOpacity: 0.16,
+    shadowRadius: 14,
+    elevation: 5,
+  },
+
+  organizationActions: {
+    flexDirection: "row",
+    gap: SPACING.sm,
+    marginTop: SPACING.md,
+  },
+
+  organizationActionButton: {
+    flex: 1,
+    minHeight: 52,
+    paddingHorizontal: SPACING.sm,
+  },
+
+  organizationApplicationCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: RADIUS.lg,
+    padding: SPACING.md,
+    marginTop: SPACING.md,
+    elevation: 3,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+  },
 });
