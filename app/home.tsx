@@ -471,6 +471,13 @@ export default function HomeScreen() {
 
           <ServiceCard
             number="04"
+            title="My Accommodation Requests"
+            description="Explore available essential relief resources."
+            onPress={() => router.push("/my-accommodation-requests")}
+          />
+
+          <ServiceCard
+            number="05"
             title="Relief Resources"
             description="Explore available essential relief resources."
             onPress={() => handleComingSoon("Relief Resources")}
