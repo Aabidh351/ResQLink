@@ -1,5 +1,9 @@
 
+<<<<<<< HEAD
 import { useState } from "react";
+=======
+import { useState, useEffect } from "react";
+>>>>>>> upstream/main
 import {
   View,
   Text,
@@ -11,13 +15,34 @@ import {
   Platform,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+<<<<<<< HEAD
 import { router } from "expo-router";
+=======
+import { router, useLocalSearchParams } from "expo-router";
+>>>>>>> upstream/main
 
 import { authClient } from "../lib/auth-client";
 import { COLORS, FONTS, SPACING, RADIUS } from "../constants/theme";
 import Button from "../components/ui/Button";
 
 export default function AddShelterScreen() {
+<<<<<<< HEAD
+=======
+  const {
+    name: selectedName,
+    address: selectedAddress,
+    latitude: selectedLatitude,
+    longitude: selectedLongitude,
+    totalCapacity: selectedCapacity,
+  } = useLocalSearchParams<{
+    name?: string;
+    address?: string;
+    latitude?: string;
+    longitude?: string;
+    totalCapacity?: string;
+  }>();
+
+>>>>>>> upstream/main
   const [name, setName] = useState("");
   const [address, setAddress] = useState("");
   const [latitude, setLatitude] = useState("");
@@ -26,6 +51,23 @@ export default function AddShelterScreen() {
 
   const [loading, setLoading] = useState(false);
 
+<<<<<<< HEAD
+=======
+  useEffect(() => {
+    if (selectedName !== undefined) setName(selectedName);
+    if (selectedAddress !== undefined) setAddress(selectedAddress);
+    if (selectedLatitude !== undefined) setLatitude(selectedLatitude);
+    if (selectedLongitude !== undefined) setLongitude(selectedLongitude);
+    if (selectedCapacity !== undefined) setTotalCapacity(selectedCapacity);
+  }, [
+    selectedName,
+    selectedAddress,
+    selectedLatitude,
+    selectedLongitude,
+    selectedCapacity,
+  ]);
+
+>>>>>>> upstream/main
   const handleSubmit = async () => {
     if (
       !name.trim() ||
@@ -50,23 +92,53 @@ export default function AddShelterScreen() {
       lng < -180 ||
       lng > 180
     ) {
+<<<<<<< HEAD
       Alert.alert("Invalid location", "Please enter valid latitude and longitude values.");
+=======
+      Alert.alert(
+        "Invalid location",
+        "Please enter valid latitude and longitude values."
+      );
+>>>>>>> upstream/main
       return;
     }
 
     if (!Number.isInteger(capacity) || capacity <= 0) {
+<<<<<<< HEAD
       Alert.alert("Invalid capacity", "Capacity must be a positive whole number.");
+=======
+      Alert.alert(
+        "Invalid capacity",
+        "Capacity must be a positive whole number."
+      );
+>>>>>>> upstream/main
       return;
     }
 
     try {
       setLoading(true);
 
+<<<<<<< HEAD
       const { data: tokenData, error: tokenError } =
         await authClient.token();
 
       if (tokenError || !tokenData?.token) {
         throw new Error("Unable to authenticate your request.");
+=======
+      let jwtToken: string | null = null;
+
+      const { data: sessionData, error: sessionError } =
+        await authClient.getSession({
+          fetchOptions: {
+            onSuccess: (ctx) => {
+              jwtToken = ctx.response.headers.get("set-auth-jwt");
+            },
+          },
+        });
+
+      if (sessionError || !sessionData?.session || !jwtToken) {
+        throw new Error("Unable to retrieve authentication token.");
+>>>>>>> upstream/main
       }
 
       const response = await fetch(
@@ -75,7 +147,11 @@ export default function AddShelterScreen() {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
+<<<<<<< HEAD
             Authorization: `Bearer ${tokenData.token}`,
+=======
+            Authorization: `Bearer ${jwtToken}`,
+>>>>>>> upstream/main
           },
           body: JSON.stringify({
             name: name.trim(),
@@ -96,12 +172,16 @@ export default function AddShelterScreen() {
       Alert.alert(
         "Shelter submitted",
         "Your shelter has been submitted for administrator verification.",
+<<<<<<< HEAD
         [
           {
             text: "OK",
             onPress: () => router.back(),
           },
         ]
+=======
+        [{ text: "OK", onPress: () => router.back() }]
+>>>>>>> upstream/main
       );
     } catch (error) {
       Alert.alert(
@@ -157,6 +237,7 @@ export default function AddShelterScreen() {
 
             <Text style={styles.sectionTitle}>Shelter Location</Text>
 
+<<<<<<< HEAD
             <Text style={styles.label}>Latitude</Text>
             <TextInput
               style={styles.input}
@@ -176,6 +257,43 @@ export default function AddShelterScreen() {
               onChangeText={setLongitude}
               keyboardType="decimal-pad"
             />
+=======
+            <Button
+              title={
+                latitude && longitude
+                  ? "Change Location  →"
+                  : "Select Location on Map  →"
+              }
+              variant="outline"
+              onPress={() =>
+                router.push({
+                  pathname: "/select-shelter-location",
+                  params: {
+                    name,
+                    address,
+                    totalCapacity,
+                  },
+                })
+              }
+              style={styles.submitButton}
+            />
+
+            {latitude && longitude ? (
+              <View style={styles.locationInfo}>
+                <Text style={styles.locationTitle}>Location Selected</Text>
+                <Text style={styles.locationCoordinates}>
+                  Latitude: {latitude}
+                </Text>
+                <Text style={styles.locationCoordinates}>
+                  Longitude: {longitude}
+                </Text>
+              </View>
+            ) : (
+              <Text style={styles.helperText}>
+                Select your shelter's position on the map.
+              </Text>
+            )}
+>>>>>>> upstream/main
 
             <Text style={styles.sectionTitle}>Accommodation</Text>
 
@@ -296,4 +414,31 @@ const styles = StyleSheet.create({
   submitButton: {
     marginTop: SPACING.sm,
   },
+<<<<<<< HEAD
 });
+=======
+
+  locationInfo: {
+    backgroundColor: COLORS.background,
+    borderRadius: RADIUS.md,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    padding: SPACING.md,
+    marginTop: SPACING.md,
+  },
+
+  locationTitle: {
+    fontFamily: FONTS.semibold,
+    fontSize: 13,
+    color: COLORS.success,
+    marginBottom: SPACING.xs,
+  },
+
+  locationCoordinates: {
+    fontFamily: FONTS.body,
+    fontSize: 12,
+    color: COLORS.muted,
+    marginTop: 3,
+  },
+});
+>>>>>>> upstream/main
