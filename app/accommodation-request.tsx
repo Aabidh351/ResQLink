@@ -1,4 +1,3 @@
-//test
 import { useEffect, useState } from "react";
 import {
   View,
@@ -17,6 +16,7 @@ import { router } from "expo-router";
 
 import { authClient } from "../lib/auth-client";
 import { COLORS, FONTS, SPACING, RADIUS } from "../constants/theme";
+import DateTimePicker from "@react-native-community/datetimepicker";
 
 type Shelter = {
   _id: string;
@@ -28,12 +28,35 @@ type Shelter = {
   availableCapacity: number;
 };
 
+function formatDateForDisplay(date: Date) {
+  return date.toLocaleDateString("en-GB", {
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+  });
+}
+
+function formatDateForApi(date: Date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+}
+
+function getToday() {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return today;
+}
+
 export default function AccommodationRequestScreen() {
   const [shelters, setShelters] = useState<Shelter[]>([]);
   const [selectedShelter, setSelectedShelter] = useState<Shelter | null>(null);
 
   const [numberOfPeople, setNumberOfPeople] = useState("1");
-  const [requiredDate, setRequiredDate] = useState("");
+  const [requiredDate, setRequiredDate] = useState<Date | null>(null);
+  const [showDatePicker, setShowDatePicker] = useState(false);
   const [additionalInformation, setAdditionalInformation] = useState("");
 
   const [loading, setLoading] = useState(true);
@@ -93,6 +116,16 @@ export default function AccommodationRequestScreen() {
     }
   }
 
+  function handleDateChange(event: any, selectedDate?: Date) {
+    if (Platform.OS === "android") {
+      setShowDatePicker(false);
+    }
+
+    if (event.type !== "dismissed" && selectedDate) {
+      setRequiredDate(selectedDate);
+    }
+  }
+
   async function handleSubmit() {
     if (!selectedShelter) {
       Alert.alert("Select a Shelter", "Please select a shelter first.");
@@ -106,30 +139,18 @@ export default function AccommodationRequestScreen() {
       return;
     }
 
-    if (!requiredDate.trim()) {
-      Alert.alert("Required Date", "Please enter the required date.");
+    if (!requiredDate) {
+      Alert.alert("Required Date", "Please select the required date.");
       return;
     }
 
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(requiredDate.trim())) {
-      Alert.alert(
-        "Invalid Date",
-        "Enter the date in YYYY-MM-DD format."
-      );
-      return;
-    }
+    const selectedDay = new Date(
+      requiredDate.getFullYear(),
+      requiredDate.getMonth(),
+      requiredDate.getDate()
+    );
 
-    const date = new Date(`${requiredDate.trim()}T00:00:00`);
-
-    if (
-      Number.isNaN(date.getTime()) ||
-      date.toISOString().slice(0, 10) !== requiredDate.trim()
-    ) {
-      Alert.alert("Invalid Date", "Please enter a valid date.");
-      return;
-    }
-
-    if (date < new Date(new Date().toDateString())) {
+    if (selectedDay < getToday()) {
       Alert.alert("Invalid Date", "The required date cannot be in the past.");
       return;
     }
@@ -158,7 +179,7 @@ export default function AccommodationRequestScreen() {
           body: JSON.stringify({
             shelterId: selectedShelter._id,
             numberOfPeople: people,
-            requiredDate: requiredDate.trim(),
+            requiredDate: formatDateForApi(requiredDate),
             additionalInformation: additionalInformation.trim(),
           }),
         }
@@ -314,14 +335,44 @@ export default function AccommodationRequestScreen() {
           />
 
           <Text style={styles.label}>Required Date</Text>
-          <TextInput
+
+          <Pressable
             style={styles.input}
-            placeholder="YYYY-MM-DD"
-            placeholderTextColor={COLORS.muted}
-            value={requiredDate}
-            onChangeText={setRequiredDate}
-            autoCapitalize="none"
-          />
+            onPress={() => setShowDatePicker(true)}
+          >
+            <Text
+              style={{
+                fontFamily: FONTS.body,
+                fontSize: 14,
+                color: requiredDate ? COLORS.text : COLORS.muted,
+              }}
+            >
+              {requiredDate
+                ? formatDateForDisplay(requiredDate)
+                : "Select a date"}
+            </Text>
+          </Pressable>
+
+          {showDatePicker && (
+            <View style={styles.datePickerContainer}>
+              <DateTimePicker
+                value={requiredDate || getToday()}
+                mode="date"
+                display={Platform.OS === "ios" ? "spinner" : "default"}
+                minimumDate={getToday()}
+                onChange={handleDateChange}
+              />
+
+              {Platform.OS === "ios" && (
+                <Pressable
+                  style={styles.datePickerDone}
+                  onPress={() => setShowDatePicker(false)}
+                >
+                  <Text style={styles.datePickerDoneText}>Done</Text>
+                </Pressable>
+              )}
+            </View>
+          )}
 
           <Text style={styles.label}>
             Additional Information (Optional)
@@ -514,6 +565,26 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.body,
     fontSize: 14,
     color: COLORS.text,
+  },
+  datePickerContainer: {
+    backgroundColor: COLORS.surface,
+    borderRadius: RADIUS.md,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    padding: SPACING.md,
+    marginTop: SPACING.sm,
+  },
+  datePickerDone: {
+    backgroundColor: COLORS.primary,
+    padding: SPACING.md,
+    borderRadius: RADIUS.full,
+    alignItems: "center",
+    marginTop: SPACING.sm,
+  },
+  datePickerDoneText: {
+    color: COLORS.onPrimary,
+    fontFamily: FONTS.body,
+    fontWeight: "700",
   },
   textArea: {
     minHeight: 110,
