@@ -1,9 +1,5 @@
 
-<<<<<<< HEAD
-import { useState } from "react";
-=======
 import { useState, useEffect } from "react";
->>>>>>> upstream/main
 import {
   View,
   Text,
@@ -15,19 +11,13 @@ import {
   Platform,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-<<<<<<< HEAD
-import { router } from "expo-router";
-=======
 import { router, useLocalSearchParams } from "expo-router";
->>>>>>> upstream/main
 
 import { authClient } from "../lib/auth-client";
 import { COLORS, FONTS, SPACING, RADIUS } from "../constants/theme";
 import Button from "../components/ui/Button";
 
 export default function AddShelterScreen() {
-<<<<<<< HEAD
-=======
   const {
     name: selectedName,
     address: selectedAddress,
@@ -42,7 +32,6 @@ export default function AddShelterScreen() {
     totalCapacity?: string;
   }>();
 
->>>>>>> upstream/main
   const [name, setName] = useState("");
   const [address, setAddress] = useState("");
   const [latitude, setLatitude] = useState("");
@@ -51,8 +40,6 @@ export default function AddShelterScreen() {
 
   const [loading, setLoading] = useState(false);
 
-<<<<<<< HEAD
-=======
   useEffect(() => {
     if (selectedName !== undefined) setName(selectedName);
     if (selectedAddress !== undefined) setAddress(selectedAddress);
@@ -67,7 +54,6 @@ export default function AddShelterScreen() {
     selectedCapacity,
   ]);
 
->>>>>>> upstream/main
   const handleSubmit = async () => {
     if (
       !name.trim() ||
@@ -92,39 +78,24 @@ export default function AddShelterScreen() {
       lng < -180 ||
       lng > 180
     ) {
-<<<<<<< HEAD
-      Alert.alert("Invalid location", "Please enter valid latitude and longitude values.");
-=======
       Alert.alert(
         "Invalid location",
         "Please enter valid latitude and longitude values."
       );
->>>>>>> upstream/main
       return;
     }
 
     if (!Number.isInteger(capacity) || capacity <= 0) {
-<<<<<<< HEAD
-      Alert.alert("Invalid capacity", "Capacity must be a positive whole number.");
-=======
       Alert.alert(
         "Invalid capacity",
         "Capacity must be a positive whole number."
       );
->>>>>>> upstream/main
       return;
     }
 
     try {
       setLoading(true);
 
-<<<<<<< HEAD
-      const { data: tokenData, error: tokenError } =
-        await authClient.token();
-
-      if (tokenError || !tokenData?.token) {
-        throw new Error("Unable to authenticate your request.");
-=======
       let jwtToken: string | null = null;
 
       const { data: sessionData, error: sessionError } =
@@ -138,7 +109,6 @@ export default function AddShelterScreen() {
 
       if (sessionError || !sessionData?.session || !jwtToken) {
         throw new Error("Unable to retrieve authentication token.");
->>>>>>> upstream/main
       }
 
       const response = await fetch(
@@ -147,11 +117,7 @@ export default function AddShelterScreen() {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-<<<<<<< HEAD
-            Authorization: `Bearer ${tokenData.token}`,
-=======
             Authorization: `Bearer ${jwtToken}`,
->>>>>>> upstream/main
           },
           body: JSON.stringify({
             name: name.trim(),
@@ -172,16 +138,7 @@ export default function AddShelterScreen() {
       Alert.alert(
         "Shelter submitted",
         "Your shelter has been submitted for administrator verification.",
-<<<<<<< HEAD
-        [
-          {
-            text: "OK",
-            onPress: () => router.back(),
-          },
-        ]
-=======
         [{ text: "OK", onPress: () => router.back() }]
->>>>>>> upstream/main
       );
     } catch (error) {
       Alert.alert(
@@ -237,27 +194,6 @@ export default function AddShelterScreen() {
 
             <Text style={styles.sectionTitle}>Shelter Location</Text>
 
-<<<<<<< HEAD
-            <Text style={styles.label}>Latitude</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="Example: 22.3569"
-              placeholderTextColor={COLORS.muted}
-              value={latitude}
-              onChangeText={setLatitude}
-              keyboardType="decimal-pad"
-            />
-
-            <Text style={styles.label}>Longitude</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="Example: 91.7832"
-              placeholderTextColor={COLORS.muted}
-              value={longitude}
-              onChangeText={setLongitude}
-              keyboardType="decimal-pad"
-            />
-=======
             <Button
               title={
                 latitude && longitude
@@ -293,7 +229,6 @@ export default function AddShelterScreen() {
                 Select your shelter's position on the map.
               </Text>
             )}
->>>>>>> upstream/main
 
             <Text style={styles.sectionTitle}>Accommodation</Text>
 
@@ -414,9 +349,6 @@ const styles = StyleSheet.create({
   submitButton: {
     marginTop: SPACING.sm,
   },
-<<<<<<< HEAD
-});
-=======
 
   locationInfo: {
     backgroundColor: COLORS.background,
@@ -441,4 +373,3 @@ const styles = StyleSheet.create({
     marginTop: 3,
   },
 });
->>>>>>> upstream/main

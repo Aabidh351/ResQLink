@@ -1,7 +1,4 @@
-<<<<<<< HEAD
-=======
 
->>>>>>> upstream/main
 import { useState } from "react";
 import {
   View,
@@ -134,8 +131,4 @@ const styles = StyleSheet.create({
   button: {
     marginTop: SPACING.sm,
   },
-<<<<<<< HEAD
 });
-=======
-});
->>>>>>> upstream/main
