@@ -1,260 +1,572 @@
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import {
   View,
   Text,
-  TextInput,
-  StyleSheet,
+  Pressable,
   ScrollView,
+  Image,
+  StyleSheet,
   Alert,
-  KeyboardAvoidingView,
-  Platform,
 } from "react-native";
+import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { router, useLocalSearchParams } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
 
 import { authClient } from "../lib/auth-client";
-import { COLORS, FONTS, SPACING, RADIUS } from "../constants/theme";
+import {
+  COLORS,
+  FONTS,
+  SPACING,
+  RADIUS,
+} from "../constants/theme";
 import Button from "../components/ui/Button";
 
-export default function AddShelterScreen() {
-  const {
-    name: selectedName,
-    address: selectedAddress,
-    latitude: selectedLatitude,
-    longitude: selectedLongitude,
-    totalCapacity: selectedCapacity,
-  } = useLocalSearchParams<{
-    name?: string;
-    address?: string;
-    latitude?: string;
-    longitude?: string;
-    totalCapacity?: string;
-  }>();
+type ServiceCardProps = {
+  number: string;
+  title: string;
+  description: string;
+  onPress: () => void;
+};
 
-  const [name, setName] = useState("");
-  const [address, setAddress] = useState("");
-  const [latitude, setLatitude] = useState("");
-  const [longitude, setLongitude] = useState("");
-  const [totalCapacity, setTotalCapacity] = useState("");
+function ServiceCard({
+  number,
+  title,
+  description,
+  onPress,
+}: ServiceCardProps) {
+  return (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.serviceCard,
+        pressed && styles.cardPressed,
+      ]}
+    >
+      <View style={styles.serviceIcon}>
+        <Text style={styles.serviceNumber}>{number}</Text>
+      </View>
 
+      <Text style={styles.serviceTitle}>{title}</Text>
+
+      <Text style={styles.serviceDescription}>
+        {description}
+      </Text>
+
+      <Text style={styles.cardArrow}>Explore {"→"}</Text>
+    </Pressable>
+  );
+}
+
+export default function HomeScreen() {
+  const { data: session } = authClient.useSession();
   const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
-    if (selectedName !== undefined) setName(selectedName);
-    if (selectedAddress !== undefined) setAddress(selectedAddress);
-    if (selectedLatitude !== undefined) setLatitude(selectedLatitude);
-    if (selectedLongitude !== undefined) setLongitude(selectedLongitude);
-    if (selectedCapacity !== undefined) setTotalCapacity(selectedCapacity);
-  }, [
-    selectedName,
-    selectedAddress,
-    selectedLatitude,
-    selectedLongitude,
-    selectedCapacity,
-  ]);
+  const displayName = session?.user.name?.trim() || "there";
+  const firstName = displayName.split(" ")[0];
 
-  const handleSubmit = async () => {
-    if (
-      !name.trim() ||
-      !address.trim() ||
-      !latitude.trim() ||
-      !longitude.trim() ||
-      !totalCapacity.trim()
-    ) {
-      Alert.alert("Missing information", "Please fill in all fields.");
-      return;
-    }
+  const isOrganization = session?.user.role === "organization";
+  const isAdministrator = session?.user.role === "administrator";
 
-    const lat = Number(latitude);
-    const lng = Number(longitude);
-    const capacity = Number(totalCapacity);
+  const handleComingSoon = (feature: string) => {
+    Alert.alert(
+      feature,
+      "This section is being developed and will be available soon."
+    );
+  };
 
-    if (
-      !Number.isFinite(lat) ||
-      lat < -90 ||
-      lat > 90 ||
-      !Number.isFinite(lng) ||
-      lng < -180 ||
-      lng > 180
-    ) {
-      Alert.alert(
-        "Invalid location",
-        "Please enter valid latitude and longitude values."
-      );
-      return;
-    }
-
-    if (!Number.isInteger(capacity) || capacity <= 0) {
-      Alert.alert(
-        "Invalid capacity",
-        "Capacity must be a positive whole number."
-      );
-      return;
-    }
-
+  const handleSignOut = async () => {
     try {
       setLoading(true);
 
-      let jwtToken: string | null = null;
+      const { error } = await authClient.signOut();
 
-      const { data: sessionData, error: sessionError } =
-        await authClient.getSession({
-          fetchOptions: {
-            onSuccess: (ctx) => {
-              jwtToken = ctx.response.headers.get("set-auth-jwt");
-            },
-          },
-        });
-
-      if (sessionError || !sessionData?.session || !jwtToken) {
-        throw new Error("Unable to retrieve authentication token.");
+      if (error) {
+        Alert.alert("Logout failed", error.message);
+        return;
       }
 
-      const response = await fetch(
-        `${process.env.EXPO_PUBLIC_API_URL}/api/shelters`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${jwtToken}`,
-          },
-          body: JSON.stringify({
-            name: name.trim(),
-            address: address.trim(),
-            latitude: lat,
-            longitude: lng,
-            totalCapacity: capacity,
-          }),
-        }
-      );
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(result.message || "Unable to register shelter.");
-      }
-
+      router.replace("/");
+    } catch {
       Alert.alert(
-        "Shelter submitted",
-        "Your shelter has been submitted for administrator verification.",
-        [{ text: "OK", onPress: () => router.back() }]
-      );
-    } catch (error) {
-      Alert.alert(
-        "Submission failed",
-        error instanceof Error
-          ? error.message
-          : "Something went wrong. Please try again."
+        "Error",
+        "Unable to sign out. Please try again."
       );
     } finally {
       setLoading(false);
     }
   };
 
-  return (
-    <SafeAreaView style={styles.container}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        style={styles.keyboard}
-      >
+  // ADMINISTRATOR HOME
+  if (isAdministrator) {
+    return (
+      <SafeAreaView style={styles.container}>
         <ScrollView
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.content}
+          contentContainerStyle={styles.scrollContent}
         >
-          <Text style={styles.eyebrow}>SHELTER MANAGEMENT</Text>
-          <Text style={styles.heading}>Add a Shelter</Text>
-
-          <Text style={styles.description}>
-            Register a shelter so people in need can find available accommodation.
-          </Text>
-
-          <View style={styles.formCard}>
-            <Text style={styles.sectionTitle}>Shelter Information</Text>
-
-            <Text style={styles.label}>Shelter Name</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="Enter shelter name"
-              placeholderTextColor={COLORS.muted}
-              value={name}
-              onChangeText={setName}
+          <View style={styles.header}>
+            <Image
+              source={require("../assets/images/resqlink-logo-horizontal.png")}
+              style={styles.logo}
+              resizeMode="contain"
+              accessibilityLabel="ResQLink logo"
             />
 
-            <Text style={styles.label}>Full Address</Text>
-            <TextInput
-              style={[styles.input, styles.multilineInput]}
-              placeholder="Enter complete shelter address"
-              placeholderTextColor={COLORS.muted}
-              value={address}
-              onChangeText={setAddress}
-              multiline
-              textAlignVertical="top"
-            />
-
-            <Text style={styles.sectionTitle}>Shelter Location</Text>
-
-            <Button
-              title={
-                latitude && longitude
-                  ? "Change Location  →"
-                  : "Select Location on Map  →"
-              }
-              variant="outline"
-              onPress={() =>
-                router.push({
-                  pathname: "/select-shelter-location",
-                  params: {
-                    name,
-                    address,
-                    totalCapacity,
-                  },
-                })
-              }
-              style={styles.submitButton}
-            />
-
-            {latitude && longitude ? (
-              <View style={styles.locationInfo}>
-                <Text style={styles.locationTitle}>Location Selected</Text>
-                <Text style={styles.locationCoordinates}>
-                  Latitude: {latitude}
-                </Text>
-                <Text style={styles.locationCoordinates}>
-                  Longitude: {longitude}
-                </Text>
-              </View>
-            ) : (
-              <Text style={styles.helperText}>
-                Select your shelter's position on the map.
+            <Pressable
+              style={styles.avatar}
+              onPress={() => router.push("/profile")}
+            >
+              <Text style={styles.avatarText}>
+                {firstName.charAt(0).toUpperCase()}
               </Text>
-            )}
+            </Pressable>
+          </View>
 
-            <Text style={styles.sectionTitle}>Accommodation</Text>
+          <View style={styles.welcomeSection}>
+            <Text style={styles.welcomeLabel}>
+              ADMINISTRATION PORTAL
+            </Text>
 
-            <Text style={styles.label}>Total Capacity</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="Maximum number of people"
-              placeholderTextColor={COLORS.muted}
-              value={totalCapacity}
-              onChangeText={setTotalCapacity}
-              keyboardType="number-pad"
-            />
+            <Text style={styles.welcomeTitle}>
+              Welcome, {firstName}!
+            </Text>
 
-            <Text style={styles.helperText}>
-              Your shelter will remain pending until an administrator verifies it.
+            <Text style={styles.welcomeDescription}>
+              Manage ResQLink services, review shelter submissions,
+              and oversee community support activities.
+            </Text>
+          </View>
+
+          <View style={styles.adminCard}>
+            <View style={styles.emergencyBadge}>
+              <View style={styles.statusDot} />
+              <Text style={styles.emergencyBadgeText}>
+                ADMINISTRATION
+              </Text>
+            </View>
+
+            <Text style={styles.emergencyTitle}>
+              Shelter Verification
+            </Text>
+
+            <Text style={styles.emergencyDescription}>
+              Review shelters submitted by relief organizations.
+              Verify their information or reject submissions
+              that do not meet the requirements.
             </Text>
 
             <Button
-              title="Submit Shelter  →"
-              onPress={handleSubmit}
-              loading={loading}
-              style={styles.submitButton}
+              title="Review Shelters  →"
+              onPress={() => router.push("/admin-shelters")}
+              style={styles.emergencyButton}
             />
           </View>
+
+          <Pressable
+            style={styles.adminActionCard}
+            onPress={() => router.push("/admin-users")}
+          >
+            <View style={styles.adminActionIcon}>
+              <Ionicons
+                name="people-outline"
+                size={24}
+                color={COLORS.primary}
+              />
+            </View>
+
+            <View style={styles.adminActionContent}>
+              <Text style={styles.adminActionTitle}>
+                Manage Users
+              </Text>
+
+              <Text style={styles.adminActionDescription}>
+                View users and manage their account roles.
+              </Text>
+            </View>
+
+            <Ionicons
+              name="arrow-forward-circle"
+              size={24}
+              color={COLORS.accent}
+            />
+          </Pressable>
+
+          <Pressable
+            style={styles.adminActionCard}
+            onPress={() =>
+              router.push("/admin-organization-applications")
+            }
+          >
+            <View style={styles.adminActionIcon}>
+              <Ionicons
+                name="business-outline"
+                size={24}
+                color={COLORS.primary}
+              />
+            </View>
+
+            <View style={styles.adminActionContent}>
+              <Text style={styles.adminActionTitle}>
+                Organization Applications
+              </Text>
+
+              <Text style={styles.adminActionDescription}>
+                Review and approve relief organization applications.
+              </Text>
+            </View>
+
+            <Ionicons
+              name="arrow-forward-circle"
+              size={24}
+              color={COLORS.accent}
+            />
+          </Pressable>
+
+          <View style={styles.informationCard}>
+            <Text style={styles.informationTitle}>
+              Responsible management builds trust.
+            </Text>
+
+            <Text style={styles.informationDescription}>
+              Help maintain reliable information and ensure
+              that essential community services remain accessible.
+            </Text>
+          </View>
+
+          <View style={styles.footer}>
+            <Text style={styles.footerText}>
+              Connecting People, Resources & Support.
+            </Text>
+
+            <Text style={styles.versionText}>
+              ResQLink • Administration Portal
+            </Text>
+          </View>
         </ScrollView>
-      </KeyboardAvoidingView>
+
+        <View style={styles.logoutContainer}>
+          <Button
+            title="Sign out"
+            variant="secondary"
+            onPress={handleSignOut}
+            loading={loading}
+            style={styles.logoutButton}
+          />
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  // RELIEF ORGANIZATION HOME
+  if (isOrganization) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.scrollContent}
+        >
+          <View style={styles.header}>
+            <Image
+              source={require("../assets/images/resqlink-logo-horizontal.png")}
+              style={styles.logo}
+              resizeMode="contain"
+              accessibilityLabel="ResQLink logo"
+            />
+
+            <Pressable
+              style={styles.avatar}
+              onPress={() => router.push("/profile")}
+            >
+              <Text style={styles.avatarText}>
+                {firstName.charAt(0).toUpperCase()}
+              </Text>
+            </Pressable>
+          </View>
+
+          <View style={styles.welcomeSection}>
+            <Text style={styles.welcomeLabel}>
+              RELIEF ORGANIZATION PORTAL
+            </Text>
+
+            <Text style={styles.welcomeTitle}>
+              Welcome, {firstName}!
+            </Text>
+
+            <Text style={styles.welcomeDescription}>
+              Review assistance requests and coordinate support
+              for people in need.
+            </Text>
+          </View>
+
+          <View style={styles.organizationDashboardCard}>
+            <Text style={styles.emergencyBadgeText}>
+              ORGANIZATION SERVICES
+            </Text>
+
+            <Text style={styles.emergencyTitle}>
+              Manage Assistance Requests
+            </Text>
+
+            <Text style={styles.emergencyDescription}>
+              Review incoming requests, check requester
+              information, and respond to people who need help.
+            </Text>
+
+            <Button
+              title="Open Dashboard  →"
+              onPress={() => router.push("/organization-dashboard")}
+              style={styles.emergencyButton}
+            />
+
+            <View style={styles.organizationActions}>
+              <Button
+                title="Request History"
+                variant="secondary"
+                onPress={() => router.push("/organization-history")}
+                style={styles.organizationActionButton}
+              />
+
+              <Button
+                title="Manage Shelters"
+                variant="secondary"
+                onPress={() => router.push("/organization-shelters")}
+                style={styles.organizationActionButton}
+              />
+            </View>
+          </View>
+
+          <View style={styles.informationCard}>
+            <Text style={styles.informationTitle}>
+              Every response makes a difference.
+            </Text>
+
+            <Text style={styles.informationDescription}>
+              Your organization helps connect people with
+              essential resources and emergency support.
+            </Text>
+          </View>
+
+          <View style={styles.footer}>
+            <Text style={styles.footerText}>
+              Connecting People, Resources & Support.
+            </Text>
+
+            <Text style={styles.versionText}>
+              ResQLink • Organization Portal
+            </Text>
+          </View>
+        </ScrollView>
+
+        <View style={styles.logoutContainer}>
+          <Button
+            title="Sign out"
+            variant="secondary"
+            onPress={handleSignOut}
+            loading={loading}
+            style={styles.logoutButton}
+          />
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  // CITIZEN HOME
+  return (
+    <SafeAreaView style={styles.container}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scrollContent}
+      >
+        <View style={styles.header}>
+          <Image
+            source={require("../assets/images/resqlink-logo-horizontal.png")}
+            style={styles.logo}
+            resizeMode="contain"
+            accessibilityLabel="ResQLink logo"
+          />
+
+          <Pressable
+            style={styles.avatar}
+            onPress={() => router.push("/profile")}
+          >
+            <Text style={styles.avatarText}>
+              {firstName.charAt(0).toUpperCase()}
+            </Text>
+          </Pressable>
+        </View>
+
+        <View style={styles.welcomeSection}>
+          <Text style={styles.welcomeLabel}>
+            YOUR COMMUNITY SUPPORT PLATFORM
+          </Text>
+
+          <Text style={styles.welcomeTitle}>
+            Hello, {firstName}!
+          </Text>
+
+          <Text style={styles.welcomeDescription}>
+            We're here to connect you with the help and
+            support you need.
+          </Text>
+        </View>
+
+        <View style={styles.emergencyCard}>
+          <View style={styles.emergencyBadge}>
+            <View style={styles.statusDot} />
+            <Text style={styles.emergencyBadgeText}>
+              EMERGENCY SUPPORT
+            </Text>
+          </View>
+
+          <Text style={styles.emergencyTitle}>
+            Need immediate assistance?
+          </Text>
+
+          <Text style={styles.emergencyDescription}>
+            Let us know what happened. Connect with
+            volunteers and relief organizations.
+          </Text>
+
+          <Button
+            title="Request Assistance  →"
+            onPress={() => router.push("/request-assistance")}
+            style={styles.emergencyButton}
+          />
+        </View>
+
+        <View style={styles.sectionHeader}>
+          <View>
+            <Text style={styles.sectionTitle}>
+              Quick Access
+            </Text>
+
+            <Text style={styles.sectionSubtitle}>
+              Explore ResQLink services
+            </Text>
+          </View>
+        </View>
+
+        <View style={styles.serviceGrid}>
+          <ServiceCard
+            number="01"
+            title="My Requests"
+            description="Track your emergency assistance requests."
+            onPress={() => router.push("/my-requests")}
+          />
+
+          <ServiceCard
+            number="02"
+            title="Find Shelters"
+            description="Discover nearby emergency shelters."
+            onPress={() => router.push("/find-shelters")}
+          />
+
+          <ServiceCard
+            number="03"
+            title="Accommodation"
+            description="Request temporary shelter and accommodation."
+            onPress={() => router.push("/accommodation-request")}
+          />
+
+          <ServiceCard
+            number="04"
+            title="Relief Resources"
+            description="Explore available essential relief resources."
+            onPress={() => handleComingSoon("Relief Resources")}
+          />
+        </View>
+
+        <Pressable
+          style={styles.organizationApplicationCard}
+          onPress={() => router.push("/organization-application")}
+        >
+          <View style={styles.organizationIcon}>
+            <Ionicons
+              name="business-outline"
+              size={25}
+              color={COLORS.primary}
+            />
+          </View>
+
+          <View style={styles.organizationContent}>
+            <Text style={styles.organizationTitle}>
+              Become a Relief Organization
+            </Text>
+
+            <Text style={styles.organizationDescription}>
+              Apply to join our relief network and help communities in need.
+            </Text>
+          </View>
+
+          <Ionicons
+            name="arrow-forward-circle"
+            size={25}
+            color={COLORS.accent}
+          />
+        </Pressable>
+
+        <Pressable
+          style={styles.applicationStatusCard}
+          onPress={() => router.push("/organization-application-status")}
+        >
+          <View style={styles.applicationStatusIcon}>
+            <Ionicons
+              name="document-text-outline"
+              size={25}
+              color={COLORS.primary}
+            />
+          </View>
+
+          <View style={styles.applicationStatusContent}>
+            <Text style={styles.applicationStatusTitle}>
+              Organization Application
+            </Text>
+
+            <Text style={styles.applicationStatusDescription}>
+              Check your application status and review updates from administrators.
+            </Text>
+          </View>
+
+          <Ionicons
+            name="chevron-forward"
+            size={22}
+            color={COLORS.accent}
+          />
+        </Pressable>
+
+        <View style={styles.informationCard}>
+          <Text style={styles.informationTitle}>
+            A little preparedness goes a long way.
+          </Text>
+
+          <Text style={styles.informationDescription}>
+            Keep your contact information and location
+            details updated so responders can assist you
+            more effectively.
+          </Text>
+        </View>
+
+        <View style={styles.footer}>
+          <Text style={styles.footerText}>
+            Connecting People, Resources & Support.
+          </Text>
+
+          <Text style={styles.versionText}>
+            ResQLink • Community Support
+          </Text>
+        </View>
+      </ScrollView>
+
+      <View style={styles.logoutContainer}>
+        <Button
+          title="Sign out"
+          variant="secondary"
+          onPress={handleSignOut}
+          loading={loading}
+          style={styles.logoutButton}
+        />
+      </View>
     </SafeAreaView>
   );
 }
@@ -265,111 +577,443 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.background,
   },
 
-  keyboard: {
-    flex: 1,
+  scrollContent: {
+    paddingHorizontal: SPACING.md,
+    paddingTop: SPACING.md,
+    paddingBottom: SPACING.lg,
   },
 
-  content: {
-    padding: SPACING.md,
-    paddingBottom: SPACING.xl,
+  header: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
   },
 
-  eyebrow: {
+  logo: {
+    width: 185,
+    height: 65,
+  },
+
+  avatar: {
+    width: 44,
+    height: 44,
+    borderRadius: RADIUS.full,
+    backgroundColor: COLORS.primary,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+
+  avatarText: {
+    fontFamily: FONTS.bold,
+    fontSize: 17,
+    color: COLORS.onPrimary,
+  },
+
+  welcomeSection: {
+    marginTop: SPACING.lg,
+    marginBottom: SPACING.lg,
+  },
+
+  welcomeLabel: {
     fontFamily: FONTS.semibold,
     fontSize: 10,
     letterSpacing: 1.5,
     color: COLORS.accent,
   },
 
-  heading: {
+  welcomeTitle: {
     fontFamily: FONTS.heading,
-    fontSize: 36,
+    fontSize: 38,
     color: COLORS.primary,
-    marginTop: 4,
+    marginTop: SPACING.xs,
   },
 
-  description: {
+  welcomeDescription: {
     fontFamily: FONTS.body,
-    fontSize: 13,
-    lineHeight: 20,
+    fontSize: 14,
+    lineHeight: 22,
     color: COLORS.muted,
     marginTop: SPACING.xs,
-    marginBottom: SPACING.lg,
   },
 
-  formCard: {
-    backgroundColor: COLORS.surface,
-    borderRadius: RADIUS.lg,
-    padding: SPACING.md,
-    borderWidth: 1,
-    borderColor: COLORS.border,
+  emergencyCard: {
+    backgroundColor: COLORS.primary,
+    borderRadius: RADIUS.xl,
+    padding: SPACING.lg,
+    marginBottom: SPACING.xl,
+    shadowColor: "#173B43",
+    shadowOffset: { width: 0, height: 7 },
+    shadowOpacity: 0.16,
+    shadowRadius: 14,
+    elevation: 5,
+  },
+
+  adminCard: {
+    backgroundColor: COLORS.primary,
+    borderRadius: RADIUS.xl,
+    padding: SPACING.lg,
+    marginBottom: SPACING.xl,
+    shadowColor: "#173B43",
+    shadowOffset: { width: 0, height: 7 },
+    shadowOpacity: 0.16,
+    shadowRadius: 14,
+    elevation: 5,
+  },
+
+  emergencyBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    backgroundColor: "rgba(255,255,255,0.13)",
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.sm,
+    borderRadius: RADIUS.full,
+  },
+
+  statusDot: {
+    width: 7,
+    height: 7,
+    backgroundColor: "#D8BC79",
+    borderRadius: RADIUS.full,
+    marginRight: SPACING.sm,
+  },
+
+  emergencyBadgeText: {
+    fontFamily: FONTS.semibold,
+    color: COLORS.onPrimary,
+    fontSize: 10,
+    letterSpacing: 1,
+  },
+
+  emergencyTitle: {
+    fontFamily: FONTS.heading,
+    fontSize: 29,
+    lineHeight: 35,
+    color: COLORS.white,
+    marginTop: SPACING.md,
+  },
+
+  emergencyDescription: {
+    fontFamily: FONTS.body,
+    fontSize: 13,
+    lineHeight: 21,
+    color: "#E5E9E5",
+    marginTop: SPACING.sm,
+  },
+
+  emergencyButton: {
+    backgroundColor: COLORS.accent,
+    borderWidth: 0,
+    borderRadius: RADIUS.full,
+    minHeight: 54,
+    paddingHorizontal: SPACING.lg,
+    marginTop: SPACING.lg,
+    shadowColor: "#102F36",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.18,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+
+  sectionHeader: {
+    marginBottom: SPACING.md,
   },
 
   sectionTitle: {
     fontFamily: FONTS.heading,
-    fontSize: 23,
-    color: COLORS.primary,
-    marginTop: SPACING.md,
-    marginBottom: SPACING.md,
-  },
-
-  label: {
-    fontFamily: FONTS.semibold,
-    fontSize: 12,
+    fontSize: 28,
     color: COLORS.text,
-    marginBottom: SPACING.sm,
   },
 
-  input: {
-    backgroundColor: COLORS.background,
+  sectionSubtitle: {
+    fontFamily: FONTS.body,
+    fontSize: 12,
+    color: COLORS.muted,
+    marginTop: 2,
+  },
+
+  serviceGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+  },
+
+  serviceCard: {
+    width: "48%",
+    minHeight: 170,
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
     borderColor: COLORS.border,
+    borderRadius: RADIUS.lg,
+    padding: SPACING.md,
+    marginBottom: SPACING.md,
+    shadowColor: "#244D55",
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.08,
+    shadowRadius: 9,
+    elevation: 2,
+  },
+
+  cardPressed: {
+    opacity: 0.88,
+    transform: [{ scale: 0.98 }],
+  },
+
+  serviceIcon: {
+    width: 40,
+    height: 40,
+    backgroundColor: COLORS.background,
     borderRadius: RADIUS.md,
-    paddingHorizontal: SPACING.md,
-    paddingVertical: 13,
-    fontFamily: FONTS.body,
-    fontSize: 13,
-    color: COLORS.text,
+    justifyContent: "center",
+    alignItems: "center",
     marginBottom: SPACING.md,
   },
 
-  multilineInput: {
-    minHeight: 90,
+  serviceNumber: {
+    fontFamily: FONTS.bold,
+    fontSize: 13,
+    color: COLORS.primary,
   },
 
-  helperText: {
+  serviceTitle: {
+    fontFamily: FONTS.semibold,
+    fontSize: 15,
+    color: COLORS.text,
+  },
+
+  serviceDescription: {
+    fontFamily: FONTS.body,
+    fontSize: 12,
+    lineHeight: 18,
+    color: COLORS.muted,
+    marginTop: SPACING.xs,
+  },
+
+  cardArrow: {
+    fontFamily: FONTS.semibold,
+    fontSize: 11,
+    color: COLORS.accent,
+    marginTop: SPACING.sm,
+  },
+
+  informationCard: {
+    backgroundColor: "#EAE5D7",
+    borderRadius: RADIUS.lg,
+    padding: SPACING.lg,
+    marginTop: SPACING.sm,
+    borderWidth: 1,
+    borderColor: "rgba(36, 77, 64, 0.08)",
+  },
+
+  informationTitle: {
+    fontFamily: FONTS.semibold,
+    fontSize: 15,
+    color: COLORS.primary,
+  },
+
+  informationDescription: {
+    fontFamily: FONTS.body,
+    fontSize: 12,
+    lineHeight: 19,
+    color: COLORS.text,
+    marginTop: SPACING.sm,
+  },
+
+  footer: {
+    alignItems: "center",
+    marginTop: SPACING.xl,
+    marginBottom: SPACING.md,
+  },
+
+  footerText: {
+    fontFamily: FONTS.medium,
+    fontSize: 11,
+    color: COLORS.muted,
+  },
+
+  versionText: {
+    fontFamily: FONTS.body,
+    fontSize: 10,
+    color: COLORS.muted,
+    marginTop: SPACING.xs,
+  },
+
+  logoutContainer: {
+    backgroundColor: COLORS.background,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.border,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.sm,
+  },
+
+  logoutButton: {
+    minHeight: 50,
+    borderRadius: RADIUS.full,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: COLORS.surface,
+    shadowColor: "#244D55",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.07,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+
+  organizationIcon: {
+    width: 50,
+    height: 50,
+    borderRadius: RADIUS.md,
+    backgroundColor: "#E8EFED",
+    justifyContent: "center",
+    alignItems: "center",
+    marginRight: SPACING.md,
+  },
+
+  organizationContent: {
+    flex: 1,
+  },
+
+  organizationTitle: {
+    fontFamily: FONTS.semibold,
+    fontSize: 15,
+    color: COLORS.primary,
+    marginBottom: 4,
+  },
+
+  organizationDescription: {
     fontFamily: FONTS.body,
     fontSize: 11,
     lineHeight: 17,
     color: COLORS.muted,
-    marginTop: SPACING.sm,
-    marginBottom: SPACING.md,
   },
 
-  submitButton: {
-    marginTop: SPACING.sm,
-  },
-
-  locationInfo: {
-    backgroundColor: COLORS.background,
-    borderRadius: RADIUS.md,
+  applicationStatusCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
     borderColor: COLORS.border,
+    borderRadius: RADIUS.lg,
     padding: SPACING.md,
+    marginTop: SPACING.md,
+    elevation: 3,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+  },
+
+  applicationStatusIcon: {
+    width: 50,
+    height: 50,
+    borderRadius: RADIUS.md,
+    backgroundColor: "#E8EFED",
+    justifyContent: "center",
+    alignItems: "center",
+    marginRight: SPACING.md,
+  },
+
+  applicationStatusContent: {
+    flex: 1,
+  },
+
+  applicationStatusTitle: {
+    fontFamily: FONTS.semibold,
+    fontSize: 15,
+    color: COLORS.primary,
+    marginBottom: 4,
+  },
+
+  applicationStatusDescription: {
+    fontFamily: FONTS.body,
+    fontSize: 11,
+    lineHeight: 17,
+    color: COLORS.muted,
+  },
+
+  adminActionCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: RADIUS.lg,
+    padding: SPACING.md,
+    marginTop: SPACING.md,
+    elevation: 3,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+  },
+
+  adminActionIcon: {
+    width: 50,
+    height: 50,
+    borderRadius: RADIUS.md,
+    backgroundColor: "#E8EFED",
+    justifyContent: "center",
+    alignItems: "center",
+    marginRight: SPACING.md,
+  },
+
+  adminActionContent: {
+    flex: 1,
+  },
+
+  adminActionTitle: {
+    fontFamily: FONTS.semibold,
+    fontSize: 15,
+    color: COLORS.primary,
+    marginBottom: 4,
+  },
+
+  adminActionDescription: {
+    fontFamily: FONTS.body,
+    fontSize: 11,
+    lineHeight: 17,
+    color: COLORS.muted,
+  },
+
+  organizationDashboardCard: {
+    backgroundColor: COLORS.primary,
+    borderRadius: RADIUS.xl,
+    padding: SPACING.lg,
+    marginBottom: SPACING.xl,
+    shadowColor: "#173B43",
+    shadowOffset: { width: 0, height: 7 },
+    shadowOpacity: 0.16,
+    shadowRadius: 14,
+    elevation: 5,
+  },
+
+  organizationActions: {
+    flexDirection: "row",
+    gap: SPACING.sm,
     marginTop: SPACING.md,
   },
 
-  locationTitle: {
-    fontFamily: FONTS.semibold,
-    fontSize: 13,
-    color: COLORS.success,
-    marginBottom: SPACING.xs,
+  organizationActionButton: {
+    flex: 1,
+    minHeight: 52,
+    paddingHorizontal: SPACING.sm,
   },
 
-  locationCoordinates: {
-    fontFamily: FONTS.body,
-    fontSize: 12,
-    color: COLORS.muted,
-    marginTop: 3,
+  organizationApplicationCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: RADIUS.lg,
+    padding: SPACING.md,
+    marginTop: SPACING.md,
+    elevation: 3,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
   },
 });
