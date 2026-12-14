@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -11,6 +10,7 @@ import {
 import { authClient } from "../lib/auth-client";
 import { COLORS, FONTS, SPACING, RADIUS } from "../constants/theme";
 import Button from "../components/ui/Button";
+import { router } from "expo-router";
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL!;
 
@@ -285,6 +285,12 @@ export default function OrganizationDashboard() {
         Review incoming assistance requests.
       </Text>
 
+      <Button
+  title="Manage Accommodation Requests"
+  onPress={() => router.push("/organization-accommodation-requests")}
+  style={styles.accommodationButton}
+/>
+
       {loading ? (
         <ActivityIndicator
           size="large"
@@ -442,4 +448,7 @@ const styles = StyleSheet.create({
     color: COLORS.critical,
     textAlign: "center",
   },
+  accommodationButton: {
+  marginBottom: SPACING.lg,
+},
 });
