@@ -12,6 +12,7 @@ import { COLORS, FONTS, SPACING, RADIUS } from "../constants/theme";
 import Button from "../components/ui/Button";
 import { router } from "expo-router";
 
+
 const API_URL = process.env.EXPO_PUBLIC_API_URL!;
 
 type AssistanceRequest = {
@@ -284,7 +285,7 @@ export default function OrganizationDashboard() {
       <Text style={styles.subtitle}>
         Review incoming assistance requests.
       </Text>
-
+    
       <Button
   title="Manage Accommodation Requests"
   onPress={() => router.push("/organization-accommodation-requests")}
