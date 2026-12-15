@@ -22,6 +22,11 @@ type AccommodationRequest = {
     name?: string;
     address?: string;
   };
+  citizen?: {
+    name?: string;
+    email?: string;
+    phone?: string;
+  };
   numberOfPeople: number;
   requiredDate: string;
   additionalInformation?: string;
@@ -82,7 +87,6 @@ export default function OrganizationAccommodationRequests() {
         );
       }
 
-      // Supports either a direct array or an object containing requests.
       setRequests(Array.isArray(data) ? data : data.requests || []);
     } catch (err) {
       setError(
@@ -192,6 +196,22 @@ export default function OrganizationAccommodationRequests() {
         </Text>
 
         <View style={styles.divider} />
+
+        <Text style={styles.requester}>
+          Requested by: {item.citizen?.name || "Name unavailable"}
+        </Text>
+
+        {item.citizen?.email ? (
+          <Text style={styles.detail}>
+            Email: {item.citizen.email}
+          </Text>
+        ) : null}
+
+        {item.citizen?.phone ? (
+          <Text style={styles.detail}>
+            Phone: {item.citizen.phone}
+          </Text>
+        ) : null}
 
         <Text style={styles.detail}>
           People requested: {item.numberOfPeople}
@@ -371,6 +391,12 @@ const styles = StyleSheet.create({
     height: 1,
     backgroundColor: COLORS.border,
     marginVertical: SPACING.md,
+  },
+  requester: {
+    fontFamily: FONTS.bold,
+    fontSize: 14,
+    color: COLORS.text,
+    marginBottom: SPACING.xs,
   },
   detail: {
     fontFamily: FONTS.body,
