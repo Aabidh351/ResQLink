@@ -67,6 +67,8 @@ export default function HomeScreen() {
 
   const isOrganization = session?.user.role === "organization";
   const isAdministrator = session?.user.role === "administrator";
+  const isCitizen = session?.user.role === "citizen";
+  const isVolunteer = session?.user.role === "volunteer";
 
   const handleComingSoon = (feature: string) => {
     Alert.alert(
@@ -222,6 +224,29 @@ export default function HomeScreen() {
               color={COLORS.accent}
             />
           </Pressable>
+          <Pressable
+  style={styles.adminCard}
+  onPress={() => router.push("/admin-volunteer-applications")}
+>
+  <Ionicons
+    name="hand-left-outline"
+    size={25}
+    color={COLORS.primary}
+  />
+  <View style={styles.adminCardContent}>
+    <Text style={styles.adminCardTitle}>
+      Volunteer Applications
+    </Text>
+    <Text style={styles.adminCardDescription}>
+      Review and approve volunteer applicants.
+    </Text>
+  </View>
+  <Ionicons
+    name="chevron-forward"
+    size={22}
+    color={COLORS.accent}
+  />
+</Pressable>
 
           <View style={styles.informationCard}>
             <Text style={styles.informationTitle}>
@@ -257,6 +282,106 @@ export default function HomeScreen() {
       </SafeAreaView>
     );
   }
+
+  // VOLUNTEER HOME
+
+  // VOLUNTEER HOME
+  if (isVolunteer) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.scrollContent}
+        >
+          <View style={styles.header}>
+            <Image
+              source={require("../assets/images/resqlink-logo-horizontal.png")}
+              style={styles.logo}
+              resizeMode="contain"
+              accessibilityLabel="ResQLink logo"
+            />
+
+            <Pressable
+              style={styles.avatar}
+              onPress={() => router.push("/profile")}
+            >
+              <Text style={styles.avatarText}>
+                {firstName.charAt(0).toUpperCase()}
+              </Text>
+            </Pressable>
+          </View>
+
+          <View style={styles.welcomeSection}>
+            <Text style={styles.welcomeLabel}>
+              VOLUNTEER PORTAL
+            </Text>
+
+            <Text style={styles.welcomeTitle}>
+              Welcome, {firstName}!
+            </Text>
+
+            <Text style={styles.welcomeDescription}>
+              Thank you for helping your community. View your
+              assigned tasks and make a difference.
+            </Text>
+          </View>
+
+          <View style={styles.organizationDashboardCard}>
+            <Text style={styles.emergencyBadgeText}>
+              VOLUNTEER SERVICES
+            </Text>
+
+            <Text style={styles.emergencyTitle}>
+              Your Assigned Tasks
+            </Text>
+
+            <Text style={styles.emergencyDescription}>
+              View assistance requests assigned to you,
+              contact requesters, and update task progress.
+            </Text>
+
+            <Button
+              title="Open Volunteer Dashboard  →"
+              onPress={() => router.push("/volunteer-dashboard")}
+              style={styles.emergencyButton}
+            />
+          </View>
+
+          <View style={styles.informationCard}>
+            <Text style={styles.informationTitle}>
+              Every helping hand matters.
+            </Text>
+
+            <Text style={styles.informationDescription}>
+              Your time and effort can make a meaningful
+              difference in someone's life.
+            </Text>
+          </View>
+
+          <View style={styles.footer}>
+            <Text style={styles.footerText}>
+              Connecting People, Resources & Support.
+            </Text>
+
+            <Text style={styles.versionText}>
+              ResQLink • Volunteer Portal
+            </Text>
+          </View>
+        </ScrollView>
+
+        <View style={styles.logoutContainer}>
+          <Button
+            title="Sign out"
+            variant="secondary"
+            onPress={handleSignOut}
+            loading={loading}
+            style={styles.logoutButton}
+          />
+        </View>
+      </SafeAreaView>
+    );
+  }
+
 
   // RELIEF ORGANIZATION HOME
   if (isOrganization) {
@@ -370,6 +495,68 @@ export default function HomeScreen() {
       </SafeAreaView>
     );
   }
+
+  {isCitizen && (
+  <>
+    <Pressable
+      style={styles.organizationApplicationCard}
+      onPress={() => router.push("/volunteer-application")}
+    >
+      <View style={styles.organizationIcon}>
+        <Ionicons
+          name="hand-left-outline"
+          size={25}
+          color={COLORS.primary}
+        />
+      </View>
+
+      <View style={styles.organizationContent}>
+        <Text style={styles.organizationTitle}>
+          Become a Volunteer
+        </Text>
+
+        <Text style={styles.organizationDescription}>
+          Join our volunteer network and help people in need.
+        </Text>
+      </View>
+
+      <Ionicons
+        name="arrow-forward-circle"
+        size={25}
+        color={COLORS.accent}
+      />
+    </Pressable>
+
+    <Pressable
+      style={styles.applicationStatusCard}
+      onPress={() => router.push("/volunteer-application-status")}
+    >
+      <View style={styles.applicationStatusIcon}>
+        <Ionicons
+          name="document-text-outline"
+          size={25}
+          color={COLORS.primary}
+        />
+      </View>
+
+      <View style={styles.applicationStatusContent}>
+        <Text style={styles.applicationStatusTitle}>
+          Volunteer Application Status
+        </Text>
+
+        <Text style={styles.applicationStatusDescription}>
+          Track, edit, or cancel your volunteer application.
+        </Text>
+      </View>
+
+      <Ionicons
+        name="chevron-forward"
+        size={22}
+        color={COLORS.accent}
+      />
+    </Pressable>
+  </>
+)}
 
   // CITIZEN HOME
   return (
@@ -512,6 +699,34 @@ export default function HomeScreen() {
             color={COLORS.accent}
           />
         </Pressable>
+
+        <Pressable
+  style={styles.organizationApplicationCard}
+  onPress={() => router.push("/volunteer-application")}
+>
+  <View style={styles.organizationIcon}>
+    <Ionicons
+      name="hand-left-outline"
+      size={25}
+      color={COLORS.primary}
+    />
+  </View>
+
+  <View style={styles.organizationContent}>
+    <Text style={styles.organizationTitle}>
+      Become a Volunteer
+    </Text>
+    <Text style={styles.organizationDescription}>
+      Join our volunteer network and help people in need.
+    </Text>
+  </View>
+
+  <Ionicons
+    name="arrow-forward-circle"
+    size={25}
+    color={COLORS.accent}
+  />
+</Pressable>
 
         <Pressable
           style={styles.applicationStatusCard}
@@ -1023,4 +1238,23 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.08,
     shadowRadius: 6,
   },
+
+adminCardContent: {
+  flex: 1,
+},
+
+adminCardTitle: {
+  fontFamily: FONTS.body,
+  fontSize: 15,
+  fontWeight: "700",
+  color: COLORS.text,
+},
+
+adminCardDescription: {
+  fontFamily: FONTS.body,
+  fontSize: 12,
+  color: COLORS.muted,
+  marginTop: 4,
+  lineHeight: 18,
+},
 });
