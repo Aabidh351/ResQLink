@@ -13,6 +13,7 @@ import {
 } from "react-native";
 import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
+import DateTimePicker from "@react-native-community/datetimepicker";
 
 import {
   COLORS,
@@ -77,6 +78,8 @@ export default function NewRequestScreen() {
   const [longitude, setLongitude] = useState("");
 
   const [error, setError] = useState("");
+  const [emergencyDate, setEmergencyDate] = useState(new Date());
+  const [showDatePicker, setShowDatePicker] = useState(false);
 
   const handleSubmit = () => {
     setError("");
@@ -232,6 +235,47 @@ export default function NewRequestScreen() {
               Select the priority that best describes
               your emergency.
             </Text>
+
+            {/* Date of Emergency */}
+<Text style={styles.label}>
+  Date of Emergency *
+</Text>
+
+<Pressable
+  style={styles.input}
+  onPress={() => setShowDatePicker(true)}
+>
+  <Text
+    style={{
+      fontFamily: FONTS.body,
+      fontSize: 13,
+      color: COLORS.text,
+      lineHeight: 48,
+    }}
+  >
+    {emergencyDate.toLocaleDateString("en-GB", {
+      day: "2-digit",
+      month: "long",
+      year: "numeric",
+    })}
+  </Text>
+</Pressable>
+
+{showDatePicker && (
+  <DateTimePicker
+    value={emergencyDate}
+    mode="date"
+    maximumDate={new Date()}
+    display={Platform.OS === "ios" ? "spinner" : "default"}
+    onChange={(event, selectedDate) => {
+      setShowDatePicker(Platform.OS === "ios");
+
+      if (selectedDate) {
+        setEmergencyDate(selectedDate);
+      }
+    }}
+  />
+)}
 
             {/* Description */}
             <Text style={styles.label}>
