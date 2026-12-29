@@ -1,0 +1,413 @@
+
+import { useEffect, useState } from "react";
+import {
+  ActivityIndicator,
+  Alert,
+  FlatList,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+
+import { authClient } from "../lib/auth-client";
+import { COLORS, FONTS, SPACING, RADIUS } from "../constants/theme";
+import Button from "../components/ui/Button";
+
+const API_URL = process.env.EXPO_PUBLIC_API_URL!;
+
+type VolunteerTask = {
+  _id: string;
+  requester?: {
+    name?: string;
+    email?: string;
+    phone?: string | null;
+  };
+  type: string;
+  description: string;
+  location: string;
+  peopleCount: number;
+  status: string;
+  assignedAt?: string;
+  createdAt: string;
+};
+
+type TaskStatus = "in-progress" | "completed";
+
+export default function VolunteerDashboard() {
+  const [tasks, setTasks] = useState<VolunteerTask[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [processing, setProcessing] = useState<{
+    id: string;
+    status: TaskStatus;
+  } | null>(null);
+
+  useEffect(() => {
+    fetchTasks();
+  }, []);
+
+  async function fetchTasks() {
+    try {
+      setLoading(true);
+      setError("");
+
+      const tokenResult = await authClient.token();
+      const token = tokenResult.data?.token;
+
+      if (!token) {
+        throw new Error("Please sign in again.");
+      }
+
+      const response = await fetch(
+        `${API_URL}/api/assistance/volunteer-tasks`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Unable to load assigned tasks.");
+      }
+
+      setTasks(data.tasks || []);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Something went wrong."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function updateTaskStatus(id: string, status: TaskStatus) {
+    try {
+      setProcessing({ id, status });
+
+      const tokenResult = await authClient.token();
+      const token = tokenResult.data?.token;
+
+      if (!token) {
+        throw new Error("Please sign in again.");
+      }
+
+      const response = await fetch(
+        `${API_URL}/api/assistance/${id}/volunteer-status`,
+        {
+          method: "PATCH",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ status }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Unable to update task.");
+      }
+
+      setTasks((current) =>
+        current.map((task) =>
+          task._id === id ? { ...task, status } : task
+        )
+      );
+
+      Alert.alert("Success", `Task marked as ${status.replace("-", " ")}.`);
+    } catch (err) {
+      Alert.alert(
+        "Error",
+        err instanceof Error ? err.message : "Something went wrong."
+      );
+    } finally {
+      setProcessing(null);
+    }
+  }
+
+  function renderTask({ item }: { item: VolunteerTask }) {
+    return (
+      <View style={styles.card}>
+        <View style={styles.cardHeader}>
+          <Text style={styles.type}>{item.type}</Text>
+
+          <View
+            style={[
+              styles.statusBadge,
+              {
+                backgroundColor:
+                  item.status === "completed"
+                    ? "#2F7D4F20"
+                    : item.status === "in-progress"
+                    ? "#1E4D5A20"
+                    : "#A1620720",
+              },
+            ]}
+          >
+            <Text
+              style={[
+                styles.statusText,
+                {
+                  color:
+                    item.status === "completed"
+                      ? COLORS.success
+                      : item.status === "in-progress"
+                      ? COLORS.primary
+                      : COLORS.medium,
+                },
+              ]}
+            >
+              {item.status === "accepted"
+  ? "ASSIGNED"
+  : item.status.replace("-", " ").toUpperCase()}
+            </Text>
+          </View>
+        </View>
+
+        <Text style={styles.description}>{item.description}</Text>
+
+        <View style={styles.divider} />
+
+        <Text style={styles.sectionHeading}>Requester Information</Text>
+
+        <Text style={styles.detail}>
+          Name: {item.requester?.name || "Not available"}
+        </Text>
+
+        <Text style={styles.detail}>
+          Email: {item.requester?.email || "Not available"}
+        </Text>
+
+        <Text style={styles.detail}>
+          Phone: {item.requester?.phone || "Not provided"}
+        </Text>
+
+        <View style={styles.divider} />
+
+        <Text style={styles.detail}>Location: {item.location}</Text>
+
+        <Text style={styles.detail}>
+          People affected: {item.peopleCount}
+        </Text>
+
+        <Text style={styles.date}>
+          Assigned:{" "}
+          {item.assignedAt
+            ? new Date(item.assignedAt).toLocaleString()
+            : "Not available"}
+        </Text>
+
+        {item.status === "accepted" && (
+          <Button
+            title="Start Task"
+            onPress={() => updateTaskStatus(item._id, "in-progress")}
+            loading={
+              processing?.id === item._id &&
+              processing.status === "in-progress"
+            }
+            disabled={processing !== null}
+            style={styles.actionButton}
+          />
+        )}
+
+        {item.status === "in-progress" && (
+          <Button
+            title="Mark as Completed"
+            onPress={() => updateTaskStatus(item._id, "completed")}
+            loading={
+              processing?.id === item._id &&
+              processing.status === "completed"
+            }
+            disabled={processing !== null}
+            style={styles.actionButton}
+          />
+        )}
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.container}>
+      <Text style={styles.heading}>Volunteer Dashboard</Text>
+
+      <View style={styles.headerRow}>
+  <Text style={styles.subtitle}>
+    View and manage your assigned assistance tasks.
+  </Text>
+
+  <Button
+    title="Refresh"
+    variant="secondary"
+    onPress={fetchTasks}
+    loading={loading}
+    style={styles.refreshButton}
+  />
+</View>
+
+      {loading ? (
+        <ActivityIndicator
+          size="large"
+          color={COLORS.primary}
+          style={styles.loader}
+        />
+      ) : error ? (
+        <View style={styles.emptyContainer}>
+          <Text style={styles.errorText}>{error}</Text>
+
+          <Button
+            title="Try Again"
+            onPress={fetchTasks}
+            style={styles.retryButton}
+          />
+        </View>
+      ) : tasks.length === 0 ? (
+        <View style={styles.emptyContainer}>
+          <Text style={styles.emptyTitle}>No assigned tasks</Text>
+
+          <Text style={styles.emptyText}>
+            Tasks assigned to you by relief organizations will appear here.
+          </Text>
+        </View>
+      ) : (
+        <FlatList
+          data={tasks}
+          keyExtractor={(item) => item._id}
+          renderItem={renderTask}
+          contentContainerStyle={styles.list}
+          showsVerticalScrollIndicator={false}
+          onRefresh={fetchTasks}
+          refreshing={loading}
+        />
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: COLORS.background,
+    padding: SPACING.lg,
+  },
+  heading: {
+    fontFamily: FONTS.heading,
+    fontSize: 32,
+    color: COLORS.text,
+  },
+  subtitle: {
+    fontFamily: FONTS.body,
+    fontSize: 14,
+    color: COLORS.muted,
+    marginTop: SPACING.xs,
+  },
+  loader: {
+    marginTop: SPACING.xl,
+  },
+  list: {
+    paddingBottom: SPACING.xl,
+  },
+  card: {
+    backgroundColor: COLORS.surface,
+    borderRadius: RADIUS.lg,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    padding: SPACING.md,
+    marginBottom: SPACING.md,
+  },
+  cardHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: SPACING.sm,
+  },
+  type: {
+    fontFamily: FONTS.bold,
+    fontSize: 16,
+    color: COLORS.text,
+    flex: 1,
+  },
+  statusBadge: {
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: SPACING.xs,
+    borderRadius: RADIUS.full,
+  },
+  statusText: {
+    fontFamily: FONTS.bold,
+    fontSize: 11,
+  },
+  description: {
+    fontFamily: FONTS.body,
+    fontSize: 14,
+    color: COLORS.text,
+    marginTop: SPACING.md,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: COLORS.border,
+    marginVertical: SPACING.md,
+  },
+  sectionHeading: {
+    fontFamily: FONTS.bold,
+    fontSize: 14,
+    color: COLORS.text,
+    marginBottom: SPACING.sm,
+  },
+  detail: {
+    fontFamily: FONTS.body,
+    fontSize: 13,
+    color: COLORS.muted,
+    marginTop: SPACING.xs,
+  },
+  date: {
+    fontFamily: FONTS.body,
+    fontSize: 11,
+    color: COLORS.muted,
+    marginTop: SPACING.md,
+  },
+  actionButton: {
+    marginTop: SPACING.lg,
+  },
+  retryButton: {
+    marginTop: SPACING.md,
+    minWidth: 140,
+  },
+  emptyContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    padding: SPACING.lg,
+  },
+  emptyTitle: {
+    fontFamily: FONTS.bold,
+    fontSize: 18,
+    color: COLORS.text,
+    marginBottom: SPACING.sm,
+  },
+  emptyText: {
+    fontFamily: FONTS.body,
+    fontSize: 14,
+    color: COLORS.muted,
+    textAlign: "center",
+  },
+  errorText: {
+    fontFamily: FONTS.body,
+    fontSize: 14,
+    color: COLORS.critical,
+    textAlign: "center",
+  },
+  headerRow: {
+  flexDirection: "row",
+  alignItems: "center",
+  justifyContent: "space-between",
+  marginBottom: SPACING.md,
+},
+
+refreshButton: {
+  minHeight: 40,
+  paddingHorizontal: SPACING.md,
+},
+});
