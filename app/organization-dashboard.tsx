@@ -1,16 +1,16 @@
+
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
   FlatList,
   Modal,
-  Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
 import { router } from "expo-router";
+import MapView, { Marker } from "react-native-maps";
 
 import { authClient } from "../lib/auth-client";
 import { COLORS, FONTS, SPACING, RADIUS } from "../constants/theme";
@@ -33,6 +33,8 @@ type AssistanceRequest = {
   createdAt: string;
   assignedVolunteerId?: string | null;
   assignedVolunteerName?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
 };
 
 type Volunteer = {
@@ -40,6 +42,9 @@ type Volunteer = {
   name: string;
   email: string;
   phone?: string | null;
+  distanceKm: number;
+  locationUpdatedAt?: string;
+  locationIsFresh: boolean;
 };
 
 type RequestStatus =
@@ -165,12 +170,13 @@ export default function OrganizationDashboard() {
   async function openVolunteerSelection(requestId: string) {
     try {
       setSelectedRequestId(requestId);
+      setVolunteers([]);
       setVolunteersLoading(true);
 
       const token = await getToken();
 
       const response = await fetch(
-        `${API_URL}/api/assistance/volunteers`,
+        `${API_URL}/api/location/volunteers/${requestId}`,
         {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -181,7 +187,9 @@ export default function OrganizationDashboard() {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.message || "Unable to load volunteers.");
+        throw new Error(
+          data.message || "Unable to find nearby volunteers."
+        );
       }
 
       setVolunteers(data.volunteers || []);
@@ -189,8 +197,10 @@ export default function OrganizationDashboard() {
       setSelectedRequestId(null);
 
       Alert.alert(
-        "Error",
-        err instanceof Error ? err.message : "Something went wrong."
+        "Volunteer Search",
+        err instanceof Error
+          ? err.message
+          : "Something went wrong."
       );
     } finally {
       setVolunteersLoading(false);
@@ -231,7 +241,8 @@ export default function OrganizationDashboard() {
             ? {
                 ...request,
                 assignedVolunteerId: volunteerId,
-                assignedVolunteerName: selectedVolunteer?.name || "Volunteer",
+                assignedVolunteerName:
+                  selectedVolunteer?.name || "Volunteer",
               }
             : request
         )
@@ -311,6 +322,29 @@ export default function OrganizationDashboard() {
         <View style={styles.divider} />
 
         <Text style={styles.detail}>Location: {item.location}</Text>
+        {item.latitude != null && item.longitude != null && (
+          <MapView
+            style={styles.requestMap}
+            initialRegion={{
+              latitude: item.latitude,
+              longitude: item.longitude,
+              latitudeDelta: 0.01,
+              longitudeDelta: 0.01,
+            }}
+            scrollEnabled={false}
+            zoomEnabled={false}
+            rotateEnabled={false}
+            pitchEnabled={false}
+          >
+            <Marker
+              coordinate={{
+                latitude: item.latitude,
+                longitude: item.longitude,
+              }}
+              title="Assistance Location"
+            />
+          </MapView>
+        )}
 
         <Text style={styles.detail}>
           People affected: {item.peopleCount}
@@ -372,7 +406,6 @@ export default function OrganizationDashboard() {
             )}
           </>
         )}
-
       </View>
     );
   }
@@ -384,6 +417,12 @@ export default function OrganizationDashboard() {
       <Text style={styles.subtitle}>
         Review incoming assistance requests.
       </Text>
+      <Button
+  title="View Task History"
+  variant="secondary"
+  onPress={() => router.push("/volunteer-task-history")}
+  style={styles.historyButton}
+/>
 
       <Button
         title="Manage Accommodation Requests"
@@ -433,7 +472,11 @@ export default function OrganizationDashboard() {
         visible={selectedRequestId !== null}
         transparent
         animationType="slide"
-        onRequestClose={() => setSelectedRequestId(null)}
+        onRequestClose={() => {
+          if (assigningVolunteerId === null) {
+            setSelectedRequestId(null);
+          }
+        }}
       >
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
@@ -441,7 +484,22 @@ export default function OrganizationDashboard() {
 
             <Text style={styles.modalSubtitle}>
               Choose an approved volunteer for this assistance request.
+              Volunteers are listed by distance.
             </Text>
+
+            <Button
+              title="Refresh Volunteers"
+              onPress={() => {
+                if (selectedRequestId) {
+                  openVolunteerSelection(selectedRequestId);
+                }
+              }}
+              loading={volunteersLoading}
+              disabled={
+                volunteersLoading || assigningVolunteerId !== null
+              }
+              style={styles.refreshButton}
+            />
 
             {volunteersLoading ? (
               <ActivityIndicator
@@ -450,37 +508,79 @@ export default function OrganizationDashboard() {
                 style={styles.loader}
               />
             ) : volunteers.length === 0 ? (
-              <Text style={styles.emptyText}>
-                No approved volunteers are currently available.
-              </Text>
+              <View style={styles.emptyVolunteers}>
+                <Text style={styles.emptyVolunteersTitle}>
+                  No nearby volunteers found
+                </Text>
+
+                <Text style={styles.emptyVolunteersText}>
+                  No volunteers have shared their current location
+                  within 50 km of this assistance request.
+                </Text>
+
+                <Text style={styles.emptyVolunteersHint}>
+                  Volunteers need to tap "Share My Current Location"
+                  from their dashboard before they appear here.
+                </Text>
+              </View>
             ) : (
               <FlatList
                 data={volunteers}
                 keyExtractor={(item) => item.id}
                 style={styles.volunteerList}
-                renderItem={({ item }) => (
-                  <View style={styles.volunteerCard}>
-                    <View style={styles.volunteerInfo}>
-                      <Text style={styles.volunteerName}>
-                        {item.name}
-                      </Text>
+                renderItem={({ item }) => {
 
-                      <Text style={styles.detail}>{item.email}</Text>
+                  return (
+                    <View style={styles.volunteerCard}>
+                      <View style={styles.volunteerInfo}>
+                        <Text style={styles.volunteerName}>
+                          {item.name}
+                        </Text>
 
-                      {item.phone ? (
-                        <Text style={styles.detail}>{item.phone}</Text>
-                      ) : null}
+                        <Text style={styles.detail}>{item.email}</Text>
+
+                        {item.phone ? (
+                          <Text style={styles.detail}>{item.phone}</Text>
+                        ) : null}
+
+                        <Text style={styles.distanceText}>
+                          <Text style={styles.distanceHighlight}>
+                            {item.distanceKm} km away
+                          </Text>
+                        </Text>
+
+                        <Text
+  style={
+    item.locationIsFresh
+      ? styles.locationUpdateText
+      : styles.locationWarning
+  }
+>
+  {item.locationIsFresh
+    ? "Recently shared"
+    : "Location may be outdated"}
+</Text>
+
+                        <Text style={styles.locationUpdateText}>
+                          Last shared:{" "}
+                          {item.locationUpdatedAt
+                            ? new Date(
+                                item.locationUpdatedAt
+                              ).toLocaleString()
+                            : "Unknown"}
+                        </Text>
+                      </View>
+
+                      <Button
+                        title="Assign"
+                        onPress={() => assignVolunteer(item.id)}
+                        loading={assigningVolunteerId === item.id}
+                        disabled={assigningVolunteerId !== null}
+                        style={styles.assignButton}
+                      />
                     </View>
-
-                    <Button
-                      title="Assign"
-                      onPress={() => assignVolunteer(item.id)}
-                      loading={assigningVolunteerId === item.id}
-                      disabled={assigningVolunteerId !== null}
-                      style={styles.assignButton}
-                    />
-                  </View>
-                )}
+                  );
+                }}
               />
             )}
 
@@ -667,8 +767,17 @@ const styles = StyleSheet.create({
     marginTop: SPACING.xs,
     marginBottom: SPACING.md,
   },
+  refreshButton: {
+    marginBottom: SPACING.md,
+  },
   volunteerList: {
     maxHeight: 350,
+  },
+  requestMap: {
+    height: 160,
+    width: "100%",
+    borderRadius: RADIUS.md,
+    marginTop: SPACING.md,
   },
   volunteerCard: {
     flexDirection: "row",
@@ -695,4 +804,55 @@ const styles = StyleSheet.create({
   closeButton: {
     marginTop: SPACING.md,
   },
+  distanceText: {
+    fontFamily: FONTS.body,
+    fontSize: 13,
+    marginTop: SPACING.sm,
+  },
+  distanceHighlight: {
+    fontFamily: FONTS.bold,
+    color: COLORS.success,
+  },
+  locationUpdateText: {
+    fontFamily: FONTS.body,
+    fontSize: 10,
+    color: COLORS.muted,
+    marginTop: 3,
+  },
+  locationWarning: {
+    fontFamily: FONTS.bold,
+    fontSize: 11,
+    color: COLORS.medium,
+    marginTop: 3,
+  },
+  emptyVolunteers: {
+    alignItems: "center",
+    paddingVertical: SPACING.xl,
+    paddingHorizontal: SPACING.lg,
+  },
+  emptyVolunteersTitle: {
+    fontFamily: FONTS.heading,
+    fontSize: 18,
+    color: COLORS.text,
+    textAlign: "center",
+    marginBottom: SPACING.sm,
+  },
+  emptyVolunteersText: {
+    fontFamily: FONTS.body,
+    fontSize: 13,
+    color: COLORS.muted,
+    textAlign: "center",
+    lineHeight: 20,
+  },
+  emptyVolunteersHint: {
+    fontFamily: FONTS.body,
+    fontSize: 12,
+    color: COLORS.primary,
+    textAlign: "center",
+    marginTop: SPACING.md,
+    lineHeight: 18,
+  },
+  historyButton: {
+  marginBottom: SPACING.lg,
+},
 });

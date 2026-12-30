@@ -270,10 +270,6 @@ const styles = StyleSheet.create({
     color: COLORS.muted,
     marginTop: SPACING.md,
   },
-  retryButton: {
-    marginTop: SPACING.md,
-    minWidth: 140,
-  },
   emptyContainer: {
     flex: 1,
     justifyContent: "center",

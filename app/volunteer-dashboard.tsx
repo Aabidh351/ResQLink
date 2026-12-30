@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Linking,
   FlatList,
   StyleSheet,
   Text,
@@ -11,6 +12,8 @@ import {
 import { authClient } from "../lib/auth-client";
 import { COLORS, FONTS, SPACING, RADIUS } from "../constants/theme";
 import Button from "../components/ui/Button";
+import * as Location from "expo-location";
+import MapView, { Marker } from "react-native-maps";
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL!;
 
@@ -28,6 +31,8 @@ type VolunteerTask = {
   status: string;
   assignedAt?: string;
   createdAt: string;
+  latitude?: number | null;
+  longitude?: number | null;
 };
 
 type TaskStatus = "in-progress" | "completed";
@@ -40,6 +45,9 @@ export default function VolunteerDashboard() {
     id: string;
     status: TaskStatus;
   } | null>(null);
+
+  const [sharingLocation, setSharingLocation] = useState(false);
+const [locationUpdatedAt, setLocationUpdatedAt] = useState<Date | null>(null);
 
   useEffect(() => {
     fetchTasks();
@@ -81,6 +89,80 @@ export default function VolunteerDashboard() {
       setLoading(false);
     }
   }
+
+  async function shareMyLocation() {
+  try {
+    setSharingLocation(true);
+
+    // Request foreground location permission
+    const permission =
+      await Location.requestForegroundPermissionsAsync();
+
+    if (permission.status !== "granted") {
+      Alert.alert(
+        "Location Permission Required",
+        "Please allow location access to share your current location."
+      );
+      return;
+    }
+
+    // Get current GPS location
+    const currentLocation =
+      await Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.Balanced,
+      });
+
+    const { latitude, longitude } = currentLocation.coords;
+
+    // Get authentication token
+    const tokenResult = await authClient.token();
+    const token = tokenResult.data?.token;
+
+    if (!token) {
+      throw new Error("Please sign in again.");
+    }
+
+    // Send location to backend
+    const response = await fetch(
+      `${API_URL}/api/location/volunteer`,
+      {
+        method: "PATCH",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          latitude,
+          longitude,
+        }),
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        data.message || "Unable to share your location."
+      );
+    }
+
+    setLocationUpdatedAt(new Date());
+
+    Alert.alert(
+      "Location Shared",
+      "Your current location has been shared successfully."
+    );
+  } catch (err) {
+    Alert.alert(
+      "Location Error",
+      err instanceof Error
+        ? err.message
+        : "Unable to share your location."
+    );
+  } finally {
+    setSharingLocation(false);
+  }
+}
 
   async function updateTaskStatus(id: string, status: TaskStatus) {
     try {
@@ -188,6 +270,42 @@ export default function VolunteerDashboard() {
         <View style={styles.divider} />
 
         <Text style={styles.detail}>Location: {item.location}</Text>
+        {item.latitude != null && item.longitude != null && (
+  <MapView
+    style={styles.taskMap}
+    initialRegion={{
+      latitude: item.latitude,
+      longitude: item.longitude,
+      latitudeDelta: 0.01,
+      longitudeDelta: 0.01,
+    }}
+    scrollEnabled={false}
+    zoomEnabled={false}
+    rotateEnabled={false}
+    pitchEnabled={false}
+  >
+    <Marker
+      coordinate={{
+        latitude: item.latitude,
+        longitude: item.longitude,
+      }}
+      title="Assistance Location"
+    />
+  </MapView>
+)}
+{item.latitude != null && item.longitude != null && (
+  <Button
+    title="Open Directions"
+    onPress={() =>
+      Linking.openURL(
+        `https://www.google.com/maps/dir/?api=1&destination=${item.latitude},${item.longitude}`
+      ).catch(() => {
+        Alert.alert("Error", "Unable to open map directions.");
+      })
+    }
+    style={styles.actionButton}
+  />
+)}
 
         <Text style={styles.detail}>
           People affected: {item.peopleCount}
@@ -232,6 +350,37 @@ export default function VolunteerDashboard() {
   return (
     <View style={styles.container}>
       <Text style={styles.heading}>Volunteer Dashboard</Text>
+      <View style={styles.locationCard}>
+  <View style={styles.locationHeader}>
+    <View style={styles.locationIcon}>
+      <Text style={styles.locationEmoji}>📍</Text>
+    </View>
+
+    <View style={{ flex: 1 }}>
+      <Text style={styles.locationTitle}>
+        Volunteer Location
+      </Text>
+
+      <Text style={styles.locationDescription}>
+        Share your current location so organizations can find nearby volunteers.
+      </Text>
+    </View>
+  </View>
+
+  <Button
+    title="Share My Current Location"
+    onPress={shareMyLocation}
+    loading={sharingLocation}
+    disabled={sharingLocation}
+    style={styles.locationButton}
+  />
+
+  {locationUpdatedAt && (
+    <Text style={styles.locationUpdated}>
+      Last shared: {locationUpdatedAt.toLocaleTimeString()}
+    </Text>
+  )}
+</View>
 
       <View style={styles.headerRow}>
   <Text style={styles.subtitle}>
@@ -408,5 +557,63 @@ const styles = StyleSheet.create({
 refreshButton: {
   minHeight: 40,
   paddingHorizontal: SPACING.md,
+},
+locationCard: {
+  backgroundColor: COLORS.surface,
+  borderRadius: RADIUS.lg,
+  borderWidth: 1,
+  borderColor: COLORS.border,
+  padding: SPACING.md,
+  marginTop: SPACING.md,
+  marginBottom: SPACING.md,
+},
+
+locationHeader: {
+  flexDirection: "row",
+  alignItems: "center",
+  gap: SPACING.md,
+},
+
+locationIcon: {
+  width: 42,
+  height: 42,
+  borderRadius: RADIUS.md,
+  backgroundColor: "#1E4D5A15",
+  justifyContent: "center",
+  alignItems: "center",
+},
+
+locationEmoji: {
+  fontSize: 20,
+},
+
+locationTitle: {
+  fontFamily: FONTS.bold,
+  fontSize: 15,
+  color: COLORS.text,
+},
+
+locationDescription: {
+  fontFamily: FONTS.body,
+  fontSize: 12,
+  color: COLORS.muted,
+  marginTop: 3,
+},
+
+locationButton: {
+  marginTop: SPACING.md,
+},
+
+locationUpdated: {
+  fontFamily: FONTS.body,
+  fontSize: 11,
+  color: COLORS.success,
+  marginTop: SPACING.sm,
+},
+taskMap: {
+  height: 160,
+  width: "100%",
+  borderRadius: RADIUS.md,
+  marginTop: SPACING.md,
 },
 });

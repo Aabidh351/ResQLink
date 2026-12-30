@@ -24,10 +24,18 @@ export default function SelectShelterLocationScreen() {
   name = "",
   address = "",
   totalCapacity = "",
+  purpose = "shelter",
+  type = "",
+  description = "",
+  peopleCount = "1",
 } = useLocalSearchParams<{
   name?: string;
   address?: string;
   totalCapacity?: string;
+  purpose?: string;
+  type?: string;
+  description?: string;
+  peopleCount?: string;
 }>();
   const mapRef = useRef<MapView>(null);
 
@@ -103,54 +111,67 @@ const handleSearch = async () => {
   }
 };
 
+const returnToForm = (selectedAddress: string) => {
+  const params = {
+    address: selectedAddress,
+    latitude: String(coordinate.latitude),
+    longitude: String(coordinate.longitude),
+  };
+
+  if (purpose === "assistance") {
+    router.navigate({
+      pathname: "/request-assistance",
+      params: {
+        ...params,
+        type,
+        description,
+        peopleCount,
+      },
+    });
+    return;
+  }
+
+  router.navigate({
+    pathname: "/add-shelter",
+    params: {
+      name,
+      address: selectedAddress,
+      totalCapacity,
+      latitude: params.latitude,
+      longitude: params.longitude,
+    },
+  });
+};
 
   const handleConfirm = async () => {
-    try {
-      const addresses = await Location.reverseGeocodeAsync(coordinate);
-      const place = addresses[0];
+  try {
+    const addresses = await Location.reverseGeocodeAsync(coordinate);
+    const place = addresses[0];
 
-      const addressFromMap = place
-  ? [
-      place.name,
-      place.street,
-      place.subregion,
-      place.city,
-      place.region,
-      place.postalCode,
-    ]
-      .filter(Boolean)
-      .filter((value, index, array) => array.indexOf(value) === index)
-      .join(", ")
-  : "";
+    const addressFromMap = place
+      ? [
+          place.name,
+          place.street,
+          place.subregion,
+          place.city,
+          place.region,
+          place.postalCode,
+        ]
+          .filter(Boolean)
+          .filter((value, index, array) => array.indexOf(value) === index)
+          .join(", ")
+      : "";
 
-      router.navigate({
-  pathname: "/add-shelter",
-  params: {
-    name,
-    address: address || addressFromMap,
-    totalCapacity,
-    latitude: String(coordinate.latitude),
-    longitude: String(coordinate.longitude),
-  },
-});
-    } catch {
-      Alert.alert(
-        "Location selected",
-        "Coordinates selected, but we couldn't retrieve the address. You can enter it manually."
-      );
+    returnToForm(address || addressFromMap);
+  } catch {
+    Alert.alert(
+      "Location selected",
+      "Coordinates selected, but we couldn't retrieve the address. You can enter it manually."
+    );
 
-      router.navigate({
-  pathname: "/add-shelter",
-  params: {
-    name,
-    address,
-    totalCapacity,
-    latitude: String(coordinate.latitude),
-    longitude: String(coordinate.longitude),
-  },
-});
-    }
-  };
+    returnToForm(address);
+  }
+};
 
   return (
     <SafeAreaView style={styles.container}>
