@@ -30,6 +30,17 @@ type Person = {
   phone?: string;
 };
 
+type StatusHistoryEntry = {
+  from: RequestStatus | null;
+  to: RequestStatus;
+  changedBy: string;
+  changedByRole: string;
+  changedAt: string;
+  action?: "created" | "status_changed" | "volunteer_assigned" | "archived";
+  volunteerId?: string;
+  volunteerName?: string;
+};
+
 type AssistanceRequest = {
   _id: string;
   requester?: Person;
@@ -46,6 +57,7 @@ type AssistanceRequest = {
   createdAt: string;
   assignedAt?: string | null;
   isDeleted?: boolean;
+  statusHistory?: StatusHistoryEntry[];
 };
 
 type RequestFilter = "all" | "active" | "deleted";
@@ -88,6 +100,8 @@ export default function AdminAssistanceRequests() {
   const [selectedRequest, setSelectedRequest] =
   useState<AssistanceRequest | null>(null);
 const [savingStatus, setSavingStatus] = useState(false);
+const [historyRequest, setHistoryRequest] =
+  useState<AssistanceRequest | null>(null);
 
   const fetchRequests = async () => {
     try {
@@ -664,7 +678,19 @@ const archiveRequest = (request: AssistanceRequest) => {
                       </Text>
                     </View>
                   </View>
-
+                <Pressable
+  style={styles.historyButton}
+  onPress={() => setHistoryRequest(request)}
+>
+  <Ionicons
+    name="time-outline"
+    size={17}
+    color={COLORS.primary}
+  />
+  <Text style={styles.historyButtonText}>
+    View Activity History
+  </Text>
+</Pressable>
                   {!request.isDeleted && (
   <Pressable
     style={styles.changeStatusButton}
@@ -799,6 +825,108 @@ const archiveRequest = (request: AssistanceRequest) => {
           </View>
         </View>
       </Modal>
+      <Modal
+  visible={historyRequest !== null}
+  transparent
+  animationType="slide"
+  onRequestClose={() => setHistoryRequest(null)}
+>
+  <View style={styles.modalOverlay}>
+    <View style={styles.historyModalCard}>
+      <View style={styles.modalHeader}>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.modalTitle}>Activity History</Text>
+          <Text style={styles.modalSubtitle}>
+            {historyRequest?.type || "Assistance Request"}
+          </Text>
+        </View>
+
+        <Pressable onPress={() => setHistoryRequest(null)}>
+          <Ionicons
+            name="close-circle-outline"
+            size={25}
+            color={COLORS.muted}
+          />
+        </Pressable>
+      </View>
+
+      <ScrollView showsVerticalScrollIndicator={false}>
+        {!historyRequest?.statusHistory?.length ? (
+          <View style={styles.historyEmpty}>
+            <Ionicons
+              name="time-outline"
+              size={30}
+              color={COLORS.muted}
+            />
+            <Text style={styles.historyEmptyText}>
+              No activity history available for this request yet.
+            </Text>
+          </View>
+        ) : (
+          [...historyRequest.statusHistory]
+            .reverse()
+            .map((entry, index) => {
+              let actionTitle = "Status updated";
+              let actionDescription = "";
+
+              if (entry.action === "created") {
+                actionTitle = "Request created";
+                actionDescription = "The citizen submitted this request.";
+              } else if (entry.action === "volunteer_assigned") {
+  actionTitle = "Volunteer assigned";
+  actionDescription =
+    entry.volunteerName ||
+    "A volunteer was assigned to this request.";
+} else if (entry.action === "archived") {
+  actionTitle = "Request archived";
+  actionDescription = "An administrator archived this request.";
+} else if (entry.action === "status_changed") {
+                actionTitle = "Status changed";
+                actionDescription =
+                  `${entry.from ? STATUS_META[entry.from]?.label : "—"} → ` +
+                  `${STATUS_META[entry.to]?.label || entry.to}`;
+              }
+
+              return (
+                <View key={`${entry.changedAt}-${index}`} style={styles.historyItem}>
+                  <View style={styles.historyTimeline}>
+                    <View style={styles.historyDot} />
+                    {index !== historyRequest.statusHistory!.length - 1 && (
+                      <View style={styles.historyLine} />
+                    )}
+                  </View>
+
+                  <View style={styles.historyContent}>
+                    <Text style={styles.historyActionTitle}>
+                      {actionTitle}
+                    </Text>
+
+                    {!!actionDescription && (
+                      <Text style={styles.historyDescription}>
+                        {actionDescription}
+                      </Text>
+                    )}
+
+                    <Text style={styles.historyActor}>
+                      By: {entry.changedByRole}
+                    </Text>
+
+                    <Text style={styles.historyActorId}>
+                      User ID: {entry.changedBy || "Unavailable"}
+                    </Text>
+
+                    <Text style={styles.historyDate}>
+                      {formatDateTime(entry.changedAt)}
+                    </Text>
+                  </View>
+                </View>
+              );
+            })
+        )}
+      </ScrollView>
+    </View>
+  </View>
+</Modal>
     </SafeAreaView>
   );
 }
@@ -1299,5 +1427,97 @@ archiveButtonText: {
   fontFamily: FONTS.semibold,
   fontSize: 12,
   color: COLORS.critical,
+},
+historyButton: {
+  marginTop: SPACING.md,
+  minHeight: 43,
+  borderRadius: RADIUS.md,
+  borderWidth: 1,
+  borderColor: COLORS.border,
+  backgroundColor: "#EDE8DC",
+  flexDirection: "row",
+  alignItems: "center",
+  justifyContent: "center",
+  gap: 8,
+},
+historyButtonText: {
+  fontFamily: FONTS.semibold,
+  fontSize: 12,
+  color: COLORS.primary,
+},
+historyModalCard: {
+  maxHeight: "80%",
+  padding: SPACING.lg,
+  borderRadius: RADIUS.xl,
+  backgroundColor: COLORS.surface,
+},
+historyEmpty: {
+  alignItems: "center",
+  justifyContent: "center",
+  paddingVertical: SPACING.xl,
+  gap: SPACING.md,
+},
+historyEmptyText: {
+  fontFamily: FONTS.body,
+  fontSize: 12,
+  lineHeight: 19,
+  color: COLORS.muted,
+  textAlign: "center",
+},
+historyItem: {
+  flexDirection: "row",
+  minHeight: 90,
+},
+historyTimeline: {
+  width: 24,
+  alignItems: "center",
+},
+historyDot: {
+  width: 11,
+  height: 11,
+  borderRadius: 6,
+  backgroundColor: COLORS.accent,
+  marginTop: 4,
+},
+historyLine: {
+  flex: 1,
+  width: 1,
+  backgroundColor: COLORS.border,
+  marginTop: 4,
+},
+historyContent: {
+  flex: 1,
+  paddingBottom: SPACING.lg,
+  paddingLeft: SPACING.sm,
+},
+historyActionTitle: {
+  fontFamily: FONTS.semibold,
+  fontSize: 13,
+  color: COLORS.text,
+},
+historyDescription: {
+  marginTop: 4,
+  fontFamily: FONTS.body,
+  fontSize: 12,
+  lineHeight: 18,
+  color: COLORS.text,
+},
+historyActor: {
+  marginTop: 7,
+  fontFamily: FONTS.medium,
+  fontSize: 11,
+  color: COLORS.primary,
+},
+historyActorId: {
+  marginTop: 3,
+  fontFamily: FONTS.body,
+  fontSize: 9,
+  color: COLORS.muted,
+},
+historyDate: {
+  marginTop: 4,
+  fontFamily: FONTS.body,
+  fontSize: 10,
+  color: COLORS.muted,
 },
 });

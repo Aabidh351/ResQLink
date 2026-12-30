@@ -1,5 +1,4 @@
-
-import { useState } from "react";
+import { useEffect,useState } from "react";
 import {
   Alert,
   KeyboardAvoidingView,
@@ -11,7 +10,7 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { router } from "expo-router";
+import { router,useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { authClient } from "../lib/auth-client";
@@ -22,6 +21,8 @@ import {
   SPACING,
   RADIUS,
 } from "../constants/theme";
+import { Ionicons } from "@expo/vector-icons";
+import * as Location from "expo-location";
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL!;
 
@@ -39,6 +40,111 @@ export default function RequestAssistanceScreen() {
   const [location, setLocation] = useState("");
   const [peopleCount, setPeopleCount] = useState("1");
   const [loading, setLoading] = useState(false);
+  const [gettingLocation, setGettingLocation] = useState(false);
+
+  const {
+  address: selectedAddress,
+  latitude: selectedLatitude,
+  longitude: selectedLongitude,
+  type: selectedType,
+  description: selectedDescription,
+  peopleCount: selectedPeopleCount,
+} = useLocalSearchParams<{
+  address?: string;
+  latitude?: string;
+  longitude?: string;
+  type?: string;
+  description?: string;
+  peopleCount?: string;
+}>();
+
+const [latitude, setLatitude] = useState<number | null>(null);
+const [longitude, setLongitude] = useState<number | null>(null);
+
+useEffect(() => {
+  if (selectedAddress) setLocation(selectedAddress);
+
+  if (selectedLatitude && selectedLongitude) {
+    setLatitude(Number(selectedLatitude));
+    setLongitude(Number(selectedLongitude));
+  }
+
+  if (selectedType) setType(selectedType);
+  if (selectedDescription) setDescription(selectedDescription);
+  if (selectedPeopleCount) setPeopleCount(selectedPeopleCount);
+}, [
+  selectedAddress,
+  selectedLatitude,
+  selectedLongitude,
+  selectedType,
+  selectedDescription,
+  selectedPeopleCount,
+]);
+
+const shareCurrentLocation = async () => {
+  try {
+    setGettingLocation(true);
+
+    const { status } = await Location.requestForegroundPermissionsAsync();
+
+    if (status !== "granted") {
+      Alert.alert(
+        "Location Permission Required",
+        "Please allow location access to share your current location."
+      );
+      return;
+    }
+
+    await Location.enableNetworkProviderAsync();
+
+    const currentPosition = await Location.getCurrentPositionAsync({
+  accuracy: Location.Accuracy.Highest,
+  mayShowUserSettingsDialog: true,
+  timeInterval: 1000,
+});
+
+    const { latitude: lat, longitude: lng } = currentPosition.coords;
+    
+
+    setLatitude(lat);
+    setLongitude(lng);
+
+    const addresses = await Location.reverseGeocodeAsync({
+      latitude: lat,
+      longitude: lng,
+    });
+    if (addresses.length > 0) {
+      const address = addresses[0];
+
+      const formattedAddress = [
+  address.street,
+  address.name,
+  address.city,
+  address.country,
+]
+  .filter(Boolean)
+  .filter((value, index, array) => array.indexOf(value) === index)
+  .join(", ");
+
+      setLocation(
+        formattedAddress ||
+          address.name ||
+          `${lat.toFixed(5)}, ${lng.toFixed(5)}`
+      );
+    } else {
+      setLocation(`${lat.toFixed(5)}, ${lng.toFixed(5)}`);
+    }
+
+    Alert.alert("Location Added", "Your current location has been selected.");
+  } catch (error) {
+    Alert.alert(
+      "Location Error",
+      "Unable to get your current location. Please try again."
+    );
+  } finally {
+    setGettingLocation(false);
+  }
+};
 
   const handleSubmit = async () => {
     if (!type || !description.trim() || !location.trim()) {
@@ -79,11 +185,13 @@ export default function RequestAssistanceScreen() {
             Authorization: `Bearer ${data.token}`,
           },
           body: JSON.stringify({
-            type,
-            description: description.trim(),
-            location: location.trim(),
-            peopleCount: count,
-          }),
+  type,
+  description,
+  location,
+  peopleCount,
+  latitude,
+  longitude,
+}),
         }
       );
 
@@ -195,13 +303,70 @@ export default function RequestAssistanceScreen() {
               Your current location
             </Text>
 
-            <TextInput
-              value={location}
-              onChangeText={setLocation}
-              placeholder="Enter your area, city or address"
-              placeholderTextColor={COLORS.muted}
-              style={styles.input}
-            />
+            <View style={{ gap: SPACING.sm }}>
+  <Pressable
+    style={styles.locationPicker}
+    onPress={shareCurrentLocation}
+    disabled={gettingLocation}
+  >
+    {gettingLocation ? (
+      <Ionicons
+        name="sync-outline"
+        size={20}
+        color={COLORS.primary}
+      />
+    ) : (
+      <Ionicons
+        name="navigate-outline"
+        size={20}
+        color={COLORS.primary}
+      />
+    )}
+
+    <Text style={[styles.locationPickerText, { flex: 1 }]}>
+      {gettingLocation ? "Getting your location..." : "Use My Current Location"}
+    </Text>
+  </Pressable>
+
+  <Pressable
+    style={styles.locationPicker}
+    onPress={() =>
+      router.push({
+        pathname: "/select-shelter-location",
+        params: {
+          purpose: "assistance",
+          type,
+          description,
+          peopleCount,
+        },
+      })
+    }
+  >
+    <Ionicons
+      name="map-outline"
+      size={20}
+      color={COLORS.primary}
+    />
+
+    <View style={{ flex: 1 }}>
+      <Text style={styles.locationPickerText}>
+        {location || "Choose Location on Map"}
+      </Text>
+
+      {latitude !== null && longitude !== null && (
+        <Text style={styles.locationCoordinates}>
+          GPS coordinates selected
+        </Text>
+      )}
+    </View>
+
+    <Ionicons
+      name="chevron-forward"
+      size={20}
+      color={COLORS.muted}
+    />
+  </Pressable>
+</View>
 
             <Text style={styles.fieldLabel}>
               Number of people needing assistance
@@ -389,4 +554,26 @@ const styles = StyleSheet.create({
     textAlign: "center",
     marginTop: SPACING.lg,
   },
+  locationPicker: {
+  flexDirection: "row",
+  alignItems: "center",
+  gap: SPACING.sm,
+  backgroundColor: COLORS.surface,
+  borderWidth: 1,
+  borderColor: COLORS.border,
+  borderRadius: RADIUS.md,
+  padding: SPACING.md,
+  minHeight: 55,
+},
+locationPickerText: {
+  fontFamily: FONTS.body,
+  fontSize: 14,
+  color: COLORS.text,
+},
+locationCoordinates: {
+  fontFamily: FONTS.body,
+  fontSize: 11,
+  color: COLORS.success,
+  marginTop: 3,
+},
 });
