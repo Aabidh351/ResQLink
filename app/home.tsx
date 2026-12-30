@@ -1,5 +1,4 @@
-
-import { useState } from "react";
+import { useCallback,useState } from "react";
 import {
   View,
   Text,
@@ -9,7 +8,7 @@ import {
   StyleSheet,
   Alert,
 } from "react-native";
-import { router } from "expo-router";
+import { router,useFocusEffect } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 
@@ -58,9 +57,72 @@ function ServiceCard({
   );
 }
 
+function NotificationButton({
+  count,
+}: {
+  count: number;
+}) {
+  return (
+    <Pressable
+      style={styles.notificationButton}
+      onPress={() => router.push("/notifications")}
+    >
+      <Ionicons
+        name="notifications-outline"
+        size={23}
+        color={COLORS.primary}
+      />
+
+      {count > 0 && (
+        <View style={styles.notificationBadge}>
+          <Text style={styles.notificationBadgeText}>
+            {count > 99 ? "99+" : count}
+          </Text>
+        </View>
+      )}
+    </Pressable>
+  );
+}
+
 export default function HomeScreen() {
   const { data: session } = authClient.useSession();
   const [loading, setLoading] = useState(false);
+
+  const [unreadCount, setUnreadCount] = useState(0);
+
+const fetchUnreadCount = useCallback(async () => {
+  try {
+    const { data } = await authClient.token();
+
+    if (!data?.token) return;
+
+    const response = await fetch(
+      `${process.env.EXPO_PUBLIC_API_URL}/api/notifications/unread-count`,
+      {
+        headers: {
+          Authorization: `Bearer ${data.token}`,
+        },
+      }
+    );
+
+    if (!response.ok) return;
+
+    const result = await response.json();
+    setUnreadCount(result.unreadCount ?? result.count ?? 0);
+  } catch (error) {
+    console.error("Fetch unread notifications error:", error);
+  }
+}, []);
+
+useFocusEffect(
+  useCallback(() => {
+    fetchUnreadCount();
+
+    const interval = setInterval(fetchUnreadCount, 30000);
+
+    return () => clearInterval(interval);
+  }, [fetchUnreadCount])
+);
 
   const displayName = session?.user.name?.trim() || "there";
   const firstName = displayName.split(" ")[0];
@@ -109,22 +171,26 @@ export default function HomeScreen() {
           contentContainerStyle={styles.scrollContent}
         >
           <View style={styles.header}>
-            <Image
-              source={require("../assets/images/resqlink-logo-horizontal.png")}
-              style={styles.logo}
-              resizeMode="contain"
-              accessibilityLabel="ResQLink logo"
-            />
+  <Image
+    source={require("../assets/images/resqlink-logo-horizontal.png")}
+    style={styles.logo}
+    resizeMode="contain"
+    accessibilityLabel="ResQLink logo"
+  />
 
-            <Pressable
-              style={styles.avatar}
-              onPress={() => router.push("/profile")}
-            >
-              <Text style={styles.avatarText}>
-                {firstName.charAt(0).toUpperCase()}
-              </Text>
-            </Pressable>
-          </View>
+  <View style={styles.headerActions}>
+    <NotificationButton count={unreadCount} />
+
+    <Pressable
+      style={styles.avatar}
+      onPress={() => router.push("/profile")}
+    >
+      <Text style={styles.avatarText}>
+        {firstName.charAt(0).toUpperCase()}
+      </Text>
+    </Pressable>
+  </View>
+</View>
 
           <View style={styles.welcomeSection}>
             <Text style={styles.welcomeLabel}>
@@ -325,22 +391,26 @@ export default function HomeScreen() {
           contentContainerStyle={styles.scrollContent}
         >
           <View style={styles.header}>
-            <Image
-              source={require("../assets/images/resqlink-logo-horizontal.png")}
-              style={styles.logo}
-              resizeMode="contain"
-              accessibilityLabel="ResQLink logo"
-            />
+  <Image
+    source={require("../assets/images/resqlink-logo-horizontal.png")}
+    style={styles.logo}
+    resizeMode="contain"
+    accessibilityLabel="ResQLink logo"
+  />
 
-            <Pressable
-              style={styles.avatar}
-              onPress={() => router.push("/profile")}
-            >
-              <Text style={styles.avatarText}>
-                {firstName.charAt(0).toUpperCase()}
-              </Text>
-            </Pressable>
-          </View>
+  <View style={styles.headerActions}>
+    <NotificationButton count={unreadCount} />
+
+    <Pressable
+      style={styles.avatar}
+      onPress={() => router.push("/profile")}
+    >
+      <Text style={styles.avatarText}>
+        {firstName.charAt(0).toUpperCase()}
+      </Text>
+    </Pressable>
+  </View>
+</View>
 
           <View style={styles.welcomeSection}>
             <Text style={styles.welcomeLabel}>
@@ -423,22 +493,26 @@ export default function HomeScreen() {
           contentContainerStyle={styles.scrollContent}
         >
           <View style={styles.header}>
-            <Image
-              source={require("../assets/images/resqlink-logo-horizontal.png")}
-              style={styles.logo}
-              resizeMode="contain"
-              accessibilityLabel="ResQLink logo"
-            />
+  <Image
+    source={require("../assets/images/resqlink-logo-horizontal.png")}
+    style={styles.logo}
+    resizeMode="contain"
+    accessibilityLabel="ResQLink logo"
+  />
 
-            <Pressable
-              style={styles.avatar}
-              onPress={() => router.push("/profile")}
-            >
-              <Text style={styles.avatarText}>
-                {firstName.charAt(0).toUpperCase()}
-              </Text>
-            </Pressable>
-          </View>
+  <View style={styles.headerActions}>
+    <NotificationButton count={unreadCount} />
+
+    <Pressable
+      style={styles.avatar}
+      onPress={() => router.push("/profile")}
+    >
+      <Text style={styles.avatarText}>
+        {firstName.charAt(0).toUpperCase()}
+      </Text>
+    </Pressable>
+  </View>
+</View>
 
           <View style={styles.welcomeSection}>
             <Text style={styles.welcomeLabel}>
@@ -527,67 +601,6 @@ export default function HomeScreen() {
     );
   }
 
-  {isCitizen && (
-  <>
-    <Pressable
-      style={styles.organizationApplicationCard}
-      onPress={() => router.push("/volunteer-application")}
-    >
-      <View style={styles.organizationIcon}>
-        <Ionicons
-          name="hand-left-outline"
-          size={25}
-          color={COLORS.primary}
-        />
-      </View>
-
-      <View style={styles.organizationContent}>
-        <Text style={styles.organizationTitle}>
-          Become a Volunteer
-        </Text>
-
-        <Text style={styles.organizationDescription}>
-          Join our volunteer network and help people in need.
-        </Text>
-      </View>
-
-      <Ionicons
-        name="arrow-forward-circle"
-        size={25}
-        color={COLORS.accent}
-      />
-    </Pressable>
-
-    <Pressable
-      style={styles.applicationStatusCard}
-      onPress={() => router.push("/volunteer-application-status")}
-    >
-      <View style={styles.applicationStatusIcon}>
-        <Ionicons
-          name="document-text-outline"
-          size={25}
-          color={COLORS.primary}
-        />
-      </View>
-
-      <View style={styles.applicationStatusContent}>
-        <Text style={styles.applicationStatusTitle}>
-          Volunteer Application Status
-        </Text>
-
-        <Text style={styles.applicationStatusDescription}>
-          Track, edit, or cancel your volunteer application.
-        </Text>
-      </View>
-
-      <Ionicons
-        name="chevron-forward"
-        size={22}
-        color={COLORS.accent}
-      />
-    </Pressable>
-  </>
-)}
 
 
   // CITIZEN HOME
@@ -598,22 +611,26 @@ export default function HomeScreen() {
         contentContainerStyle={styles.scrollContent}
       >
         <View style={styles.header}>
-          <Image
-            source={require("../assets/images/resqlink-logo-horizontal.png")}
-            style={styles.logo}
-            resizeMode="contain"
-            accessibilityLabel="ResQLink logo"
-          />
+  <Image
+    source={require("../assets/images/resqlink-logo-horizontal.png")}
+    style={styles.logo}
+    resizeMode="contain"
+    accessibilityLabel="ResQLink logo"
+  />
 
-          <Pressable
-            style={styles.avatar}
-            onPress={() => router.push("/profile")}
-          >
-            <Text style={styles.avatarText}>
-              {firstName.charAt(0).toUpperCase()}
-            </Text>
-          </Pressable>
-        </View>
+  <View style={styles.headerActions}>
+    <NotificationButton count={unreadCount} />
+
+    <Pressable
+      style={styles.avatar}
+      onPress={() => router.push("/profile")}
+    >
+      <Text style={styles.avatarText}>
+        {firstName.charAt(0).toUpperCase()}
+      </Text>
+    </Pressable>
+  </View>
+</View>
 
         <View style={styles.welcomeSection}>
           <Text style={styles.welcomeLabel}>
@@ -691,15 +708,8 @@ export default function HomeScreen() {
           <ServiceCard
             number="04"
             title="My Accommodation Requests"
-            description="Explore available essential relief resources."
+            description="Find your accommodation requests."
             onPress={() => router.push("/my-accommodation-requests")}
-          />
-
-          <ServiceCard
-            number="05"
-            title="Relief Resources"
-            description="Explore available essential relief resources."
-            onPress={() => handleComingSoon("Relief Resources")}
           />
         </View>
 
@@ -1318,5 +1328,39 @@ adminCardDescription: {
   color: COLORS.muted,
   marginTop: 4,
   lineHeight: 18,
+},
+headerActions: {
+  flexDirection: "row",
+  alignItems: "center",
+  gap: SPACING.md,
+},
+
+notificationButton: {
+  width: 44,
+  height: 44,
+  borderRadius: RADIUS.full,
+  backgroundColor: COLORS.surface,
+  borderWidth: 1,
+  borderColor: COLORS.border,
+  justifyContent: "center",
+  alignItems: "center",
+},
+
+notificationBadge: {
+  position: "absolute",
+  top: -4,
+  right: -4,
+  minWidth: 18,
+  height: 18,
+  borderRadius: RADIUS.full,
+  backgroundColor: COLORS.critical,
+  justifyContent: "center",
+  alignItems: "center",
+  paddingHorizontal: 4,
+},
+notificationBadgeText: {
+  fontFamily: FONTS.bold,
+  fontSize: 9,
+  color: COLORS.white,
 },
 });
