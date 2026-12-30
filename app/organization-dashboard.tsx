@@ -35,6 +35,8 @@ type AssistanceRequest = {
   assignedVolunteerName?: string | null;
   latitude?: number | null;
   longitude?: number | null;
+  assignmentRejectionReason?: string | null;
+  assignmentRejectedAt?: string | null;
 };
 
 type Volunteer = {
@@ -243,6 +245,8 @@ export default function OrganizationDashboard() {
                 assignedVolunteerId: volunteerId,
                 assignedVolunteerName:
                   selectedVolunteer?.name || "Volunteer",
+                  assignmentRejectionReason: null,
+                  assignmentRejectedAt: null,
               }
             : request
         )
@@ -363,6 +367,24 @@ export default function OrganizationDashboard() {
           </View>
         )}
 
+        {item.assignmentRejectionReason && (
+  <View style={styles.rejectionNotice}>
+    <Text style={styles.rejectionTitle}>
+      Previous Assignment Rejected
+    </Text>
+
+    <Text style={styles.rejectionReason}>
+      Reason: {item.assignmentRejectionReason}
+    </Text>
+
+    {item.assignmentRejectedAt && (
+      <Text style={styles.rejectionDate}>
+        {new Date(item.assignmentRejectedAt).toLocaleString()}
+      </Text>
+    )}
+  </View>
+)}
+
         {item.status === "pending" && (
           <View style={styles.actions}>
             <Button
@@ -420,7 +442,7 @@ export default function OrganizationDashboard() {
       <Button
   title="View Task History"
   variant="secondary"
-  onPress={() => router.push("/volunteer-task-history")}
+  onPress={() => router.push("/organization-history")}
   style={styles.historyButton}
 />
 
@@ -854,5 +876,33 @@ const styles = StyleSheet.create({
   },
   historyButton: {
   marginBottom: SPACING.lg,
+},
+rejectionNotice: {
+  backgroundColor: "#B4231810",
+  borderWidth: 1,
+  borderColor: "#B4231840",
+  borderRadius: RADIUS.md,
+  padding: SPACING.md,
+  marginTop: SPACING.md,
+},
+
+rejectionTitle: {
+  fontFamily: FONTS.bold,
+  fontSize: 14,
+  color: COLORS.critical,
+},
+
+rejectionReason: {
+  fontFamily: FONTS.body,
+  fontSize: 13,
+  color: COLORS.text,
+  marginTop: SPACING.xs,
+},
+
+rejectionDate: {
+  fontFamily: FONTS.body,
+  fontSize: 11,
+  color: COLORS.muted,
+  marginTop: SPACING.sm,
 },
 });

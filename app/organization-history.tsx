@@ -27,6 +27,8 @@ type AssistanceRequest = {
   status: string;
   createdAt: string;
   updatedAt?: string;
+  assignmentRejectionReason?: string | null;
+  assignmentRejectedAt?: string | null;
 };
 
 export default function OrganizationHistory() {
@@ -125,6 +127,27 @@ export default function OrganizationHistory() {
         <Text style={styles.detail}>
           Phone: {item.requester?.phone || "Not provided"}
         </Text>
+        
+        {item.assignmentRejectionReason && (
+  <>
+    <View style={styles.divider} />
+
+    <Text style={styles.rejectionTitle}>
+      Previous Assignment Rejected
+    </Text>
+
+    <Text style={styles.detail}>
+      Reason: {item.assignmentRejectionReason}
+    </Text>
+
+    {item.assignmentRejectedAt && (
+      <Text style={styles.date}>
+        Rejected:{" "}
+        {new Date(item.assignmentRejectedAt).toLocaleString()}
+      </Text>
+    )}
+  </>
+)}
 
         <View style={styles.divider} />
 
@@ -142,9 +165,11 @@ export default function OrganizationHistory() {
             Last updated: {new Date(item.updatedAt).toLocaleString()}
           </Text>
         )}
+        
       </View>
     );
   }
+
 
   return (
     <View style={styles.container}>
@@ -308,5 +333,11 @@ retryButtonText: {
   fontFamily: FONTS.semibold,
   color: COLORS.onPrimary,
   fontSize: 14,
+},
+rejectionTitle: {
+  fontFamily: FONTS.bold,
+  fontSize: 14,
+  color: COLORS.critical,
+  marginBottom: SPACING.xs,
 },
 });

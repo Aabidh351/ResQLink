@@ -7,6 +7,8 @@ import {
   StyleSheet,
   Text,
   View,
+  Modal,
+  TextInput,
 } from "react-native";
 
 import { authClient } from "../lib/auth-client";
@@ -48,6 +50,10 @@ export default function VolunteerDashboard() {
 
   const [sharingLocation, setSharingLocation] = useState(false);
 const [locationUpdatedAt, setLocationUpdatedAt] = useState<Date | null>(null);
+
+const [rejectingTaskId, setRejectingTaskId] = useState<string | null>(null);
+const [rejectionReason, setRejectionReason] = useState("");
+const [submittingRejection, setSubmittingRejection] = useState(false);
 
   useEffect(() => {
     fetchTasks();
@@ -210,6 +216,70 @@ const [locationUpdatedAt, setLocationUpdatedAt] = useState<Date | null>(null);
     }
   }
 
+
+async function rejectAssignment() {
+  if (!rejectingTaskId) return;
+
+  const reason = rejectionReason.trim();
+
+  if (reason.length < 5) {
+    Alert.alert(
+      "Reason Required",
+      "Please explain why you cannot accept this assignment (at least 5 characters)."
+    );
+    return;
+  }
+
+  try {
+    setSubmittingRejection(true);
+
+    const tokenResult = await authClient.token();
+    const token = tokenResult.data?.token;
+
+    if (!token) {
+      throw new Error("Please sign in again.");
+    }
+
+    const response = await fetch(
+      `${API_URL}/api/assistance/${rejectingTaskId}/reject-assignment`,
+      {
+        method: "PATCH",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ reason }),
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message || "Unable to reject assignment.");
+    }
+
+    setTasks((current) =>
+      current.filter((task) => task._id !== rejectingTaskId)
+    );
+
+    setRejectingTaskId(null);
+    setRejectionReason("");
+
+    Alert.alert(
+      "Assignment Rejected",
+      "The organization can now assign this request to another volunteer."
+    );
+  } catch (err) {
+    Alert.alert(
+      "Error",
+      err instanceof Error ? err.message : "Something went wrong."
+    );
+  } finally {
+    setSubmittingRejection(false);
+  }
+}
+
+
   function renderTask({ item }: { item: VolunteerTask }) {
     return (
       <View style={styles.card}>
@@ -331,6 +401,19 @@ const [locationUpdatedAt, setLocationUpdatedAt] = useState<Date | null>(null);
           />
         )}
 
+        {item.status === "accepted" && (
+  <Button
+    title="Reject Assignment"
+    variant="secondary"
+    onPress={() => {
+      setRejectingTaskId(item._id);
+      setRejectionReason("");
+    }}
+    disabled={processing !== null || submittingRejection}
+    style={styles.actionButton}
+  />
+)}
+
         {item.status === "in-progress" && (
           <Button
             title="Mark as Completed"
@@ -431,6 +514,66 @@ const [locationUpdatedAt, setLocationUpdatedAt] = useState<Date | null>(null);
           refreshing={loading}
         />
       )}
+
+
+<Modal
+  visible={rejectingTaskId !== null}
+  transparent
+  animationType="fade"
+  onRequestClose={() => {
+    if (!submittingRejection) {
+      setRejectingTaskId(null);
+      setRejectionReason("");
+    }
+  }}
+>
+  <View style={styles.modalOverlay}>
+    <View style={styles.modalContent}>
+      <Text style={styles.modalTitle}>Reject Assignment</Text>
+
+      <Text style={styles.modalDescription}>
+        Please explain why you cannot take this assignment.
+        The organization will see your explanation.
+      </Text>
+
+      <TextInput
+        style={styles.reasonInput}
+        placeholder="Describe your reason..."
+        placeholderTextColor={COLORS.muted}
+        multiline
+        textAlignVertical="top"
+        maxLength={500}
+        value={rejectionReason}
+        onChangeText={setRejectionReason}
+        editable={!submittingRejection}
+      />
+
+      <Text style={styles.characterCount}>
+        {rejectionReason.length}/500
+      </Text>
+
+      <Button
+        title="Confirm Rejection"
+        onPress={rejectAssignment}
+        loading={submittingRejection}
+        disabled={submittingRejection || rejectionReason.trim().length < 5}
+        style={styles.actionButton}
+      />
+
+      <Button
+        title="Cancel"
+        variant="secondary"
+        onPress={() => {
+          setRejectingTaskId(null);
+          setRejectionReason("");
+        }}
+        disabled={submittingRejection}
+        style={styles.actionButton}
+      />
+    </View>
+  </View>
+</Modal>
+
     </View>
   );
 }
@@ -616,4 +759,53 @@ taskMap: {
   borderRadius: RADIUS.md,
   marginTop: SPACING.md,
 },
+
+modalOverlay: {
+  flex: 1,
+  backgroundColor: "rgba(0,0,0,0.5)",
+  justifyContent: "center",
+  alignItems: "center",
+  padding: SPACING.lg,
+},
+
+modalContent: {
+  width: "100%",
+  backgroundColor: COLORS.surface,
+  borderRadius: RADIUS.lg,
+  padding: SPACING.lg,
+},
+
+modalTitle: {
+  fontFamily: FONTS.heading,
+  fontSize: 24,
+  color: COLORS.text,
+},
+
+modalDescription: {
+  fontFamily: FONTS.body,
+  fontSize: 13,
+  color: COLORS.muted,
+  marginTop: SPACING.sm,
+},
+
+reasonInput: {
+  minHeight: 120,
+  borderWidth: 1,
+  borderColor: COLORS.border,
+  borderRadius: RADIUS.md,
+  padding: SPACING.md,
+  marginTop: SPACING.md,
+  fontFamily: FONTS.body,
+  fontSize: 14,
+  color: COLORS.text,
+},
+
+characterCount: {
+  fontFamily: FONTS.body,
+  fontSize: 11,
+  color: COLORS.muted,
+  textAlign: "right",
+  marginTop: SPACING.xs,
+},
+
 });
