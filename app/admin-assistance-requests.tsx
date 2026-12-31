@@ -103,6 +103,9 @@ const [savingStatus, setSavingStatus] = useState(false);
 const [historyRequest, setHistoryRequest] =
   useState<AssistanceRequest | null>(null);
 
+  const [currentPage, setCurrentPage] = useState(1);
+const ITEMS_PER_PAGE = 10;
+
   const fetchRequests = async () => {
     try {
       setRefreshing(true);
@@ -305,6 +308,29 @@ const archiveRequest = (request: AssistanceRequest) => {
     return result;
   }, [requests, filter, query]);
 
+  const totalPages = Math.ceil(
+  filteredRequests.length / ITEMS_PER_PAGE
+);
+
+const paginatedRequests = useMemo(() => {
+  const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+
+  return filteredRequests.slice(
+    startIndex,
+    startIndex + ITEMS_PER_PAGE
+  );
+}, [filteredRequests, currentPage]);
+
+useEffect(() => {
+  setCurrentPage(1);
+}, [filter, query]);
+
+useEffect(() => {
+  if (totalPages > 0 && currentPage > totalPages) {
+    setCurrentPage(totalPages);
+  }
+}, [currentPage, totalPages]);
+
   if (requests === null) {
     return (
       <View style={styles.loadingContainer}>
@@ -497,7 +523,7 @@ const archiveRequest = (request: AssistanceRequest) => {
               </Text>
             </View>
           ) : (
-            filteredRequests.map((request) => {
+            paginatedRequests.map((request) => {
               const status = STATUS_META[request.status];
 
               return (
@@ -735,6 +761,62 @@ const archiveRequest = (request: AssistanceRequest) => {
               );
             })
           )}
+
+          {totalPages > 1 && (
+  <View style={styles.pagination}>
+    <Pressable
+      onPress={() => setCurrentPage((page) => page - 1)}
+      disabled={currentPage === 1}
+      style={[
+        styles.paginationButton,
+        currentPage === 1 && styles.paginationButtonDisabled,
+      ]}
+    >
+      <Ionicons
+        name="chevron-back"
+        size={17}
+        color={currentPage === 1 ? COLORS.muted : COLORS.primary}
+      />
+      <Text
+        style={[
+          styles.paginationButtonText,
+          currentPage === 1 && styles.paginationTextDisabled,
+        ]}
+      >
+        Previous
+      </Text>
+    </Pressable>
+
+    <Text style={styles.paginationInfo}>
+      {currentPage} / {totalPages}
+    </Text>
+
+    <Pressable
+      onPress={() => setCurrentPage((page) => page + 1)}
+      disabled={currentPage === totalPages}
+      style={[
+        styles.paginationButton,
+        currentPage === totalPages && styles.paginationButtonDisabled,
+      ]}
+    >
+      <Text
+        style={[
+          styles.paginationButtonText,
+          currentPage === totalPages && styles.paginationTextDisabled,
+        ]}
+      >
+        Next
+      </Text>
+      <Ionicons
+        name="chevron-forward"
+        size={17}
+        color={
+          currentPage === totalPages ? COLORS.muted : COLORS.primary
+        }
+      />
+    </Pressable>
+  </View>
+)}
         </View>
 
         <View style={styles.footer}>
@@ -938,6 +1020,7 @@ const styles = StyleSheet.create({
   },
   container: {
     flex: 1,
+    marginTop:20,
     backgroundColor: COLORS.background,
   },
   content: {
@@ -1519,5 +1602,46 @@ historyDate: {
   fontFamily: FONTS.body,
   fontSize: 10,
   color: COLORS.muted,
+},
+pagination: {
+  flexDirection: "row",
+  alignItems: "center",
+  justifyContent: "space-between",
+  marginTop: SPACING.md,
+  marginBottom: SPACING.lg,
+  paddingVertical: SPACING.sm,
+},
+
+paginationButton: {
+  minHeight: 40,
+  paddingHorizontal: SPACING.md,
+  borderRadius: RADIUS.md,
+  borderWidth: 1,
+  borderColor: COLORS.border,
+  backgroundColor: COLORS.surface,
+  flexDirection: "row",
+  alignItems: "center",
+  justifyContent: "center",
+  gap: 5,
+},
+
+paginationButtonDisabled: {
+  opacity: 0.45,
+},
+
+paginationButtonText: {
+  fontFamily: FONTS.semibold,
+  fontSize: 11,
+  color: COLORS.primary,
+},
+
+paginationTextDisabled: {
+  color: COLORS.muted,
+},
+
+paginationInfo: {
+  fontFamily: FONTS.semibold,
+  fontSize: 12,
+  color: COLORS.text,
 },
 });

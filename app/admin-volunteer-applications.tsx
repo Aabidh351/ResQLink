@@ -5,7 +5,6 @@ import {
   FlatList,
   Modal,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -49,6 +48,18 @@ export default function AdminVolunteerApplications() {
   const [showRejectModal, setShowRejectModal] = useState(false);
   const [rejectionReason, setRejectionReason] = useState("");
 
+  const ITEMS_PER_PAGE = 10;
+  const [currentPage, setCurrentPage] = useState(1);
+
+  const totalPages = Math.ceil(
+  applications.length / ITEMS_PER_PAGE
+);
+
+const paginatedApplications = applications.slice(
+  (currentPage - 1) * ITEMS_PER_PAGE,
+  currentPage * ITEMS_PER_PAGE
+);
+
   const getToken = async () => {
     const tokenResult = await authClient.token();
     const token = tokenResult.data?.token;
@@ -88,6 +99,7 @@ export default function AdminVolunteerApplications() {
           ? data
           : data.applications ?? []
       );
+      setCurrentPage(1);
     } catch (error: any) {
       Alert.alert(
         "Error",
@@ -151,6 +163,7 @@ export default function AdminVolunteerApplications() {
           ? `${application.name}'s volunteer application has been approved.`
           : `${application.name}'s volunteer application has been rejected.`
       );
+      setCurrentPage(1);
     } catch (error: any) {
       Alert.alert(
         "Error",
@@ -314,7 +327,7 @@ export default function AdminVolunteerApplications() {
         </View>
       ) : (
         <FlatList
-          data={applications}
+          data={paginatedApplications}
           keyExtractor={(item) => item.id}
           renderItem={renderApplication}
           contentContainerStyle={styles.listContent}
@@ -335,6 +348,46 @@ export default function AdminVolunteerApplications() {
               </Text>
             </View>
           }
+          ListFooterComponent={
+  totalPages > 1 ? (
+    <View style={styles.pagination}>
+      <Pressable
+        style={[
+          styles.paginationButton,
+          currentPage === 1 && styles.paginationButtonDisabled,
+        ]}
+        disabled={currentPage === 1}
+        onPress={() =>
+          setCurrentPage((page) => page - 1)
+        }
+      >
+        <Text style={styles.paginationButtonText}>
+          Previous
+        </Text>
+      </Pressable>
+
+      <Text style={styles.paginationInfo}>
+        {currentPage} / {totalPages}
+      </Text>
+
+      <Pressable
+        style={[
+          styles.paginationButton,
+          currentPage === totalPages &&
+            styles.paginationButtonDisabled,
+        ]}
+        disabled={currentPage === totalPages}
+        onPress={() =>
+          setCurrentPage((page) => page + 1)
+        }
+      >
+        <Text style={styles.paginationButtonText}>
+          Next
+        </Text>
+      </Pressable>
+    </View>
+  ) : undefined
+}
         />
       )}
 
@@ -645,4 +698,38 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.body,
     fontWeight: "700",
   },
+  pagination: {
+  flexDirection: "row",
+  alignItems: "center",
+  justifyContent: "center",
+  gap: SPACING.lg,
+  paddingVertical: SPACING.lg,
+},
+
+paginationButton: {
+  minHeight: 42,
+  paddingHorizontal: SPACING.lg,
+  borderRadius: RADIUS.md,
+  borderWidth: 1,
+  borderColor: COLORS.border,
+  backgroundColor: COLORS.surface,
+  alignItems: "center",
+  justifyContent: "center",
+},
+
+paginationButtonDisabled: {
+  opacity: 0.4,
+},
+
+paginationButtonText: {
+  fontFamily: FONTS.semibold,
+  fontSize: 12,
+  color: COLORS.primary,
+},
+
+paginationInfo: {
+  fontFamily: FONTS.semibold,
+  fontSize: 13,
+  color: COLORS.text,
+},
 });

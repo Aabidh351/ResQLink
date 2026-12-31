@@ -3,12 +3,13 @@ import {
   ActivityIndicator,
   Alert,
   Linking,
-  FlatList,
   StyleSheet,
   Text,
   View,
   Modal,
   TextInput,
+  Pressable,
+  ScrollView,
 } from "react-native";
 
 import { authClient } from "../lib/auth-client";
@@ -55,6 +56,9 @@ const [rejectingTaskId, setRejectingTaskId] = useState<string | null>(null);
 const [rejectionReason, setRejectionReason] = useState("");
 const [submittingRejection, setSubmittingRejection] = useState(false);
 
+const [currentPage, setCurrentPage] = useState(1);
+const ITEMS_PER_PAGE = 10;
+
   useEffect(() => {
     fetchTasks();
   }, []);
@@ -95,6 +99,21 @@ const [submittingRejection, setSubmittingRejection] = useState(false);
       setLoading(false);
     }
   }
+
+  const totalPages = Math.ceil(tasks.length / ITEMS_PER_PAGE);
+
+const paginatedTasks = tasks.slice(
+  (currentPage - 1) * ITEMS_PER_PAGE,
+  currentPage * ITEMS_PER_PAGE
+);
+
+useEffect(() => {
+  if (totalPages === 0) {
+    setCurrentPage(1);
+  } else if (currentPage > totalPages) {
+    setCurrentPage(totalPages);
+  }
+}, [currentPage, totalPages]);
 
   async function shareMyLocation() {
   try {
@@ -431,7 +450,11 @@ async function rejectAssignment() {
   }
 
   return (
-    <View style={styles.container}>
+  <ScrollView
+    style={styles.container}
+    contentContainerStyle={styles.scrollContent}
+    showsVerticalScrollIndicator={false}
+  >
       <Text style={styles.heading}>Volunteer Dashboard</Text>
       <View style={styles.locationCard}>
   <View style={styles.locationHeader}>
@@ -470,50 +493,80 @@ async function rejectAssignment() {
     View and manage your assigned assistance tasks.
   </Text>
 
-  <Button
-    title="Refresh"
-    variant="secondary"
+  <Pressable
     onPress={fetchTasks}
-    loading={loading}
-    style={styles.refreshButton}
-  />
+    disabled={loading}
+    style={({ pressed }) => [
+      styles.refreshButton,
+      pressed && styles.refreshButtonPressed,
+      loading && styles.refreshButtonDisabled,
+    ]}
+  >
+    <Text style={styles.refreshIcon}>↻</Text>
+  </Pressable>
 </View>
 
       {loading ? (
-        <ActivityIndicator
-          size="large"
-          color={COLORS.primary}
-          style={styles.loader}
-        />
-      ) : error ? (
-        <View style={styles.emptyContainer}>
-          <Text style={styles.errorText}>{error}</Text>
+  <ActivityIndicator
+    size="large"
+    color={COLORS.primary}
+    style={styles.loader}
+  />
+) : error ? (
+  <View style={styles.emptyContainer}>
+    <Text style={styles.errorText}>{error}</Text>
 
-          <Button
-            title="Try Again"
-            onPress={fetchTasks}
-            style={styles.retryButton}
-          />
-        </View>
-      ) : tasks.length === 0 ? (
-        <View style={styles.emptyContainer}>
-          <Text style={styles.emptyTitle}>No assigned tasks</Text>
+    <Button
+      title="Try Again"
+      onPress={fetchTasks}
+      style={styles.retryButton}
+    />
+  </View>
+) : tasks.length === 0 ? (
+  <View style={styles.emptyContainer}>
+    <Text style={styles.emptyTitle}>No assigned tasks</Text>
 
-          <Text style={styles.emptyText}>
-            Tasks assigned to you by relief organizations will appear here.
-          </Text>
-        </View>
-      ) : (
-        <FlatList
-          data={tasks}
-          keyExtractor={(item) => item._id}
-          renderItem={renderTask}
-          contentContainerStyle={styles.list}
-          showsVerticalScrollIndicator={false}
-          onRefresh={fetchTasks}
-          refreshing={loading}
-        />
-      )}
+    <Text style={styles.emptyText}>
+      Tasks assigned to you by relief organizations will appear here.
+    </Text>
+  </View>
+) : (
+  paginatedTasks.map((task) => (
+    <View key={task._id}>
+      {renderTask({ item: task })}
+    </View>
+  ))
+)}
+
+{!loading && !error && totalPages > 1 && (
+  <View style={styles.pagination}>
+    <Pressable
+      onPress={() => setCurrentPage((prev) => prev - 1)}
+      disabled={currentPage === 1}
+      style={[
+        styles.paginationButton,
+        currentPage === 1 && styles.paginationButtonDisabled,
+      ]}
+    >
+      <Text style={styles.paginationButtonText}>Previous</Text>
+    </Pressable>
+
+    <Text style={styles.paginationInfo}>
+      {currentPage} / {totalPages}
+    </Text>
+
+    <Pressable
+      onPress={() => setCurrentPage((prev) => prev + 1)}
+      disabled={currentPage === totalPages}
+      style={[
+        styles.paginationButton,
+        currentPage === totalPages && styles.paginationButtonDisabled,
+      ]}
+    >
+      <Text style={styles.paginationButtonText}>Next</Text>
+    </Pressable>
+  </View>
+)}
 
 
 <Modal
@@ -574,12 +627,13 @@ async function rejectAssignment() {
   </View>
 </Modal>
 
-    </View>
-  );
+      </ScrollView>
+);
 }
 
 const styles = StyleSheet.create({
   container: {
+    marginTop: 20,
     flex: 1,
     backgroundColor: COLORS.background,
     padding: SPACING.lg,
@@ -690,17 +744,6 @@ const styles = StyleSheet.create({
     color: COLORS.critical,
     textAlign: "center",
   },
-  headerRow: {
-  flexDirection: "row",
-  alignItems: "center",
-  justifyContent: "space-between",
-  marginBottom: SPACING.md,
-},
-
-refreshButton: {
-  minHeight: 40,
-  paddingHorizontal: SPACING.md,
-},
 locationCard: {
   backgroundColor: COLORS.surface,
   borderRadius: RADIUS.lg,
@@ -807,5 +850,70 @@ characterCount: {
   textAlign: "right",
   marginTop: SPACING.xs,
 },
+headerRow: {
+  flexDirection: "row",
+  alignItems: "center",
+  justifyContent: "space-between",
+  marginBottom: SPACING.md,
+  gap: SPACING.sm,
+},
 
+refreshButton: {
+  width: 42,
+  height: 42,
+  borderRadius: 21,
+  backgroundColor: COLORS.surface,
+  borderWidth: 1,
+  borderColor: COLORS.border,
+  justifyContent: "center",
+  alignItems: "center",
+},
+
+refreshIcon: {
+  fontSize: 27,
+  color: COLORS.primary,
+  lineHeight: 32,
+},
+
+refreshButtonPressed: {
+  opacity: 0.65,
+},
+scrollContent: {
+  paddingBottom: SPACING.xl,
+  flexGrow: 1,
+},
+refreshButtonDisabled: {
+  opacity: 0.4,
+},
+pagination: {
+  flexDirection: "row",
+  alignItems: "center",
+  justifyContent: "center",
+  gap: SPACING.lg,
+  marginTop: SPACING.md,
+  marginBottom: SPACING.xl,
+},
+paginationButton: {
+  minHeight: 42,
+  paddingHorizontal: SPACING.lg,
+  borderRadius: RADIUS.md,
+  borderWidth: 1,
+  borderColor: COLORS.border,
+  backgroundColor: COLORS.surface,
+  alignItems: "center",
+  justifyContent: "center",
+},
+paginationButtonDisabled: {
+  opacity: 0.4,
+},
+paginationButtonText: {
+  fontFamily: FONTS.semibold,
+  fontSize: 12,
+  color: COLORS.primary,
+},
+paginationInfo: {
+  fontFamily: FONTS.semibold,
+  fontSize: 13,
+  color: COLORS.text,
+},
 });

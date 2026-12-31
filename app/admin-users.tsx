@@ -76,6 +76,9 @@ export default function AdminUsers() {
   const [roleUser, setRoleUser] = useState<User | null>(null);
   const [success, setSuccess] = useState("");
 
+  const [currentPage, setCurrentPage] = useState(1);
+  const ITEMS_PER_PAGE = 10;
+
   const fetchUsers = async (search = "") => {
     try {
       const tokenResult = await authClient.token();
@@ -142,6 +145,27 @@ export default function AdminUsers() {
       (user) => user.role === roleFilter
     );
   }, [users, roleFilter]);
+
+  const totalPages = Math.ceil(filteredUsers.length / ITEMS_PER_PAGE);
+
+const paginatedUsers = useMemo(() => {
+  const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+
+  return filteredUsers.slice(
+    startIndex,
+    startIndex + ITEMS_PER_PAGE
+  );
+}, [filteredUsers, currentPage]);
+
+useEffect(() => {
+  setCurrentPage(1);
+}, [query, roleFilter]);
+
+useEffect(() => {
+  if (totalPages > 0 && currentPage > totalPages) {
+    setCurrentPage(totalPages);
+  }
+}, [currentPage, totalPages]);
 
   const updateRole = async (user: User) => {
     const role = selected[user.id];
@@ -425,7 +449,7 @@ export default function AdminUsers() {
                 </Text>
               </View>
             ) : (
-              filteredUsers.map((user, index) => {
+              paginatedUsers.map((user, index) => {
                 const isMe = user.id === myId;
                 const value = selected[user.id] ?? user.role;
                 const changed = value !== user.role;
@@ -603,6 +627,59 @@ export default function AdminUsers() {
             )}
           </View>
         </ScrollView>
+                {totalPages > 1 && (
+          <View style={styles.pagination}>
+            <Pressable
+              onPress={() => setCurrentPage((page) => page - 1)}
+              disabled={currentPage === 1}
+              style={[
+                styles.paginationButton,
+                currentPage === 1 && styles.paginationButtonDisabled,
+              ]}
+            >
+              <Ionicons
+                name="chevron-back"
+                size={17}
+                color={currentPage === 1 ? COLORS.muted : COLORS.primary}
+              />
+              <Text
+                style={[
+                  styles.paginationButtonText,
+                  currentPage === 1 && styles.paginationTextDisabled,
+                ]}
+              >
+                Previous
+              </Text>
+            </Pressable>
+
+            <Text style={styles.paginationInfo}>
+              {currentPage} / {totalPages}
+            </Text>
+
+            <Pressable
+              onPress={() => setCurrentPage((page) => page + 1)}
+              disabled={currentPage === totalPages}
+              style={[
+                styles.paginationButton,
+                currentPage === totalPages && styles.paginationButtonDisabled,
+              ]}
+            >
+              <Text
+                style={[
+                  styles.paginationButtonText,
+                  currentPage === totalPages && styles.paginationTextDisabled,
+                ]}
+              >
+                Next
+              </Text>
+              <Ionicons
+                name="chevron-forward"
+                size={17}
+                color={currentPage === totalPages ? COLORS.muted : COLORS.primary}
+              />
+            </Pressable>
+          </View>
+        )}
 
         <View style={styles.footer}>
           <Ionicons
@@ -702,6 +779,7 @@ const styles = StyleSheet.create({
   },
   container: {
     flex: 1,
+    marginTop: 20,
     backgroundColor: COLORS.background,
   },
   content: {
@@ -941,7 +1019,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.lg,
   },
   table: {
-    width: 845,
+    width: 860,
     overflow: "hidden",
     borderRadius: RADIUS.lg,
     borderWidth: 1,
@@ -1165,5 +1243,47 @@ successText: {
   fontFamily: FONTS.medium,
   fontSize: 12,
   color: COLORS.success,
+},
+pagination: {
+  flexDirection: "row",
+  alignItems: "center",
+  justifyContent: "center",
+  gap: SPACING.lg,
+  marginHorizontal: SPACING.lg,
+  marginTop: SPACING.md,
+  marginBottom: SPACING.md,
+},
+
+paginationButton: {
+  minHeight: 40,
+  paddingHorizontal: SPACING.md,
+  borderRadius: RADIUS.md,
+  borderWidth: 1,
+  borderColor: COLORS.border,
+  backgroundColor: COLORS.surface,
+  flexDirection: "row",
+  alignItems: "center",
+  justifyContent: "center",
+  gap: 5,
+},
+
+paginationButtonDisabled: {
+  opacity: 0.45,
+},
+
+paginationButtonText: {
+  fontFamily: FONTS.semibold,
+  fontSize: 11,
+  color: COLORS.primary,
+},
+
+paginationTextDisabled: {
+  color: COLORS.muted,
+},
+
+paginationInfo: {
+  fontFamily: FONTS.semibold,
+  fontSize: 12,
+  color: COLORS.text,
 },
 });

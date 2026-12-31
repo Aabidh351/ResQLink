@@ -1,10 +1,10 @@
-
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
   FlatList,
   StyleSheet,
+  Pressable,
   Text,
   View,
 } from "react-native";
@@ -29,12 +29,20 @@ type VolunteerTask = {
   };
   assignedAt?: string;
   updatedAt?: string;
+  status?: string;
+  myAssignmentRejection?: {
+  reason?: string;
+  changedAt?: string;
+} | null;
 };
 
 export default function VolunteerTaskHistory() {
   const [tasks, setTasks] = useState<VolunteerTask[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  const ITEMS_PER_PAGE = 10;
+  const [currentPage, setCurrentPage] = useState(1);
 
   useEffect(() => {
     fetchTaskHistory();
@@ -82,15 +90,44 @@ export default function VolunteerTaskHistory() {
     }
   }
 
+  const totalPages = Math.ceil(tasks.length / ITEMS_PER_PAGE);
+
+const paginatedTasks = tasks.slice(
+  (currentPage - 1) * ITEMS_PER_PAGE,
+  currentPage * ITEMS_PER_PAGE
+);
+
+useEffect(() => {
+  if (totalPages === 0) {
+    setCurrentPage(1);
+  } else if (currentPage > totalPages) {
+    setCurrentPage(totalPages);
+  }
+}, [currentPage, totalPages]);
+
+
   function renderTask({ item }: { item: VolunteerTask }) {
+    const isRejected = Boolean(item.myAssignmentRejection);
     return (
       <View style={styles.card}>
         <View style={styles.cardHeader}>
           <Text style={styles.type}>{item.type}</Text>
 
-          <View style={styles.statusBadge}>
-            <Text style={styles.statusText}>COMPLETED</Text>
-          </View>
+          <View
+  style={[
+    styles.statusBadge,
+    isRejected && styles.rejectedStatusBadge,
+  ]}
+>
+  <Text
+    style={[
+      styles.statusText,
+      isRejected && styles.rejectedStatusText,
+    ]}
+  >
+    {isRejected ? "ASSIGNMENT REJECTED" : "COMPLETED"}
+  </Text>
+</View>
         </View>
 
         <Text style={styles.description}>
@@ -125,19 +162,47 @@ export default function VolunteerTaskHistory() {
           People affected: {item.peopleCount}
         </Text>
 
-        <Text style={styles.date}>
-          Assigned:{" "}
-          {item.assignedAt
-            ? new Date(item.assignedAt).toLocaleString()
-            : "Not available"}
-        </Text>
+        {!isRejected && (
+  <>
+    <Text style={styles.date}>
+      Assigned:{" "}
+      {item.assignedAt
+        ? new Date(item.assignedAt).toLocaleString()
+        : "Not available"}
+    </Text>
 
-        <Text style={styles.date}>
-          Completed:{" "}
-          {item.updatedAt
-            ? new Date(item.updatedAt).toLocaleString()
-            : "Not available"}
-        </Text>
+    <Text style={styles.date}>
+      Completed:{" "}
+      {item.updatedAt
+        ? new Date(item.updatedAt).toLocaleString()
+        : "Not available"}
+    </Text>
+  </>
+)}
+
+        {item.myAssignmentRejection && (
+  <>
+    <View style={styles.divider} />
+
+    <Text style={styles.sectionHeading}>
+      Assignment Rejection
+    </Text>
+
+    <Text style={styles.detail}>
+      Reason:{" "}
+      {item.myAssignmentRejection.reason || "No reason recorded"}
+    </Text>
+
+    <Text style={styles.date}>
+      Rejected:{" "}
+      {item.myAssignmentRejection.changedAt
+        ? new Date(
+            item.myAssignmentRejection.changedAt
+          ).toLocaleString()
+        : "Not available"}
+    </Text>
+  </>
+)}
       </View>
     );
   }
@@ -147,7 +212,7 @@ export default function VolunteerTaskHistory() {
       <Text style={styles.heading}>Task History</Text>
 
       <Text style={styles.subtitle}>
-        Review your previously completed assistance tasks.
+          Review your completed tasks and previously rejected assignments.
       </Text>
 
       <Button
@@ -184,16 +249,83 @@ export default function VolunteerTaskHistory() {
           </Text>
         </View>
       ) : (
-        <FlatList
-          data={tasks}
-          keyExtractor={(item) => item._id}
-          renderItem={renderTask}
-          contentContainerStyle={styles.list}
-          showsVerticalScrollIndicator={false}
-          onRefresh={fetchTaskHistory}
-          refreshing={loading}
-        />
-      )}
+  <>
+    <FlatList
+      data={paginatedTasks}
+      keyExtractor={(item) => item._id}
+      renderItem={renderTask}
+      contentContainerStyle={styles.list}
+      showsVerticalScrollIndicator={false}
+      onRefresh={fetchTaskHistory}
+      refreshing={loading}
+    />
+
+    {totalPages > 1 && (
+      <View style={styles.pagination}>
+        <Pressable
+          style={[
+            styles.paginationButton,
+            currentPage === 1 && styles.paginationButtonDisabled,
+          ]}
+          disabled={currentPage === 1}
+          onPress={() => setCurrentPage((page) => page - 1)}
+        >
+          <Text style={styles.paginationButtonText}>Previous</Text>
+        </Pressable>
+
+        <Text style={styles.paginationInfo}>
+          {currentPage} / {totalPages}
+        </Text>
+
+        <Pressable
+          style={[
+            styles.paginationButton,
+            currentPage === totalPages &&
+              styles.paginationButtonDisabled,
+          ]}
+          disabled={currentPage === totalPages}
+          onPress={() => setCurrentPage((page) => page + 1)}
+        >
+          <Text style={styles.paginationButtonText}>Next</Text>
+        </Pressable>
+      </View>
+    )}
+  </>
+)}
+      {totalPages > 1 && (
+  <View style={styles.pagination}>
+    <Pressable
+      style={[
+        styles.paginationButton,
+        currentPage === 1 && styles.paginationButtonDisabled,
+      ]}
+      disabled={currentPage === 1}
+      onPress={() => setCurrentPage((page) => page - 1)}
+    >
+      <Text style={styles.paginationButtonText}>
+        Previous
+      </Text>
+    </Pressable>
+
+    <Text style={styles.paginationInfo}>
+      {currentPage} / {totalPages}
+    </Text>
+
+    <Pressable
+      style={[
+        styles.paginationButton,
+        currentPage === totalPages &&
+          styles.paginationButtonDisabled,
+      ]}
+      disabled={currentPage === totalPages}
+      onPress={() => setCurrentPage((page) => page + 1)}
+    >
+      <Text style={styles.paginationButtonText}>
+        Next
+      </Text>
+    </Pressable>
+  </View>
+)}
     </View>
   );
 }
@@ -201,6 +333,7 @@ export default function VolunteerTaskHistory() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    marginTop: 20,
     backgroundColor: COLORS.background,
     padding: SPACING.lg,
   },
@@ -312,4 +445,46 @@ const styles = StyleSheet.create({
   retryButton: {
     marginTop: SPACING.md,
   },
+  rejectedStatusBadge: {
+  backgroundColor: "#FCE8E8",
+},
+
+rejectedStatusText: {
+  color: COLORS.critical,
+},
+pagination: {
+  flexDirection: "row",
+  alignItems: "center",
+  justifyContent: "center",
+  gap: SPACING.lg,
+  marginTop: SPACING.md,
+  marginBottom: SPACING.xl,
+},
+
+paginationButton: {
+  minHeight: 42,
+  paddingHorizontal: SPACING.lg,
+  borderRadius: RADIUS.md,
+  borderWidth: 1,
+  borderColor: COLORS.border,
+  backgroundColor: COLORS.surface,
+  alignItems: "center",
+  justifyContent: "center",
+},
+
+paginationButtonDisabled: {
+  opacity: 0.4,
+},
+
+paginationButtonText: {
+  fontFamily: FONTS.semibold,
+  fontSize: 12,
+  color: COLORS.primary,
+},
+
+paginationInfo: {
+  fontFamily: FONTS.semibold,
+  fontSize: 13,
+  color: COLORS.text,
+},
 });

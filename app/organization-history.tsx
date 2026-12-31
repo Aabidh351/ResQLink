@@ -35,6 +35,8 @@ export default function OrganizationHistory() {
   const [requests, setRequests] = useState<AssistanceRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const ITEMS_PER_PAGE = 10;
 
   useEffect(() => {
     fetchHistory();
@@ -76,6 +78,21 @@ export default function OrganizationHistory() {
       setLoading(false);
     }
   }
+
+  const totalPages = Math.ceil(requests.length / ITEMS_PER_PAGE);
+
+const paginatedRequests = requests.slice(
+  (currentPage - 1) * ITEMS_PER_PAGE,
+  currentPage * ITEMS_PER_PAGE
+);
+
+useEffect(() => {
+  if (totalPages === 0) {
+    setCurrentPage(1);
+  } else if (currentPage > totalPages) {
+    setCurrentPage(totalPages);
+  }
+}, [currentPage, totalPages]);
 
   function renderRequest({ item }: { item: AssistanceRequest }) {
     const isCompleted = item.status === "completed";
@@ -200,7 +217,7 @@ export default function OrganizationHistory() {
         </View>
       ) : (
         <FlatList
-          data={requests}
+          data={paginatedRequests}
           keyExtractor={(item) => item._id}
           renderItem={renderRequest}
           contentContainerStyle={styles.list}
@@ -209,12 +226,42 @@ export default function OrganizationHistory() {
           refreshing={loading}
         />
       )}
+      {totalPages > 1 && (
+  <View style={styles.pagination}>
+    <Pressable
+      onPress={() => setCurrentPage((prev) => prev - 1)}
+      disabled={currentPage === 1}
+      style={[
+        styles.paginationButton,
+        currentPage === 1 && styles.paginationButtonDisabled,
+      ]}
+    >
+      <Text style={styles.paginationButtonText}>Previous</Text>
+    </Pressable>
+
+    <Text style={styles.paginationInfo}>
+      {currentPage} / {totalPages}
+    </Text>
+
+    <Pressable
+      onPress={() => setCurrentPage((prev) => prev + 1)}
+      disabled={currentPage === totalPages}
+      style={[
+        styles.paginationButton,
+        currentPage === totalPages && styles.paginationButtonDisabled,
+      ]}
+    >
+      <Text style={styles.paginationButtonText}>Next</Text>
+    </Pressable>
+  </View>
+)}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
+    marginTop: 20,
     flex: 1,
     backgroundColor: COLORS.background,
     padding: SPACING.lg,
@@ -339,5 +386,36 @@ rejectionTitle: {
   fontSize: 14,
   color: COLORS.critical,
   marginBottom: SPACING.xs,
+},
+pagination: {
+  flexDirection: "row",
+  alignItems: "center",
+  justifyContent: "center",
+  gap: SPACING.lg,
+  marginTop: SPACING.md,
+  marginBottom: SPACING.xl,
+},
+paginationButton: {
+  minHeight: 42,
+  paddingHorizontal: SPACING.lg,
+  borderRadius: RADIUS.md,
+  borderWidth: 1,
+  borderColor: COLORS.border,
+  backgroundColor: COLORS.surface,
+  alignItems: "center",
+  justifyContent: "center",
+},
+paginationButtonDisabled: {
+  opacity: 0.4,
+},
+paginationButtonText: {
+  fontFamily: FONTS.semibold,
+  fontSize: 12,
+  color: COLORS.primary,
+},
+paginationInfo: {
+  fontFamily: FONTS.semibold,
+  fontSize: 13,
+  color: COLORS.text,
 },
 });

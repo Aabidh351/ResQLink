@@ -322,25 +322,30 @@ useFocusEffect(
             />
           </Pressable>
           <Pressable
-  style={styles.adminCard}
+  style={styles.adminActionCard}
   onPress={() => router.push("/admin-volunteer-applications")}
 >
-  <Ionicons
-    name="hand-left-outline"
-    size={25}
-    color={COLORS.primary}
-  />
-  <View style={styles.adminCardContent}>
-    <Text style={styles.adminCardTitle}>
+  <View style={styles.adminActionIcon}>
+    <Ionicons
+      name="hand-left-outline"
+      size={24}
+      color={COLORS.primary}
+    />
+  </View>
+
+  <View style={styles.adminActionContent}>
+    <Text style={styles.adminActionTitle}>
       Volunteer Applications
     </Text>
-    <Text style={styles.adminCardDescription}>
-      Review and approve volunteer applicants.
+
+    <Text style={styles.adminActionDescription}>
+      Review and approve volunteer applications.
     </Text>
   </View>
+
   <Ionicons
-    name="chevron-forward"
-    size={22}
+    name="arrow-forward-circle"
+    size={24}
     color={COLORS.accent}
   />
 </Pressable>
@@ -380,7 +385,6 @@ useFocusEffect(
     );
   }
 
-  // VOLUNTEER HOME
 
   // VOLUNTEER HOME
   if (isVolunteer) {
@@ -446,6 +450,12 @@ useFocusEffect(
               onPress={() => router.push("/volunteer-dashboard")}
               style={styles.emergencyButton}
             />
+            <Button
+  title="View Your Task History  →"
+  variant="secondary"
+  onPress={() => router.push("/volunteer-task-history")}
+  style={styles.historyButton}
+/>
           </View>
 
           <View style={styles.informationCard}>
@@ -1362,5 +1372,8 @@ notificationBadgeText: {
   fontFamily: FONTS.bold,
   fontSize: 9,
   color: COLORS.white,
+},
+historyButton: {
+  marginTop: SPACING.sm,
 },
 });

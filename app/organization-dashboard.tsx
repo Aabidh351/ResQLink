@@ -8,6 +8,8 @@ import {
   StyleSheet,
   Text,
   View,
+  Pressable,
+  ScrollView,
 } from "react-native";
 import { router } from "expo-router";
 import MapView, { Marker } from "react-native-maps";
@@ -59,6 +61,8 @@ export default function OrganizationDashboard() {
   const [requests, setRequests] = useState<AssistanceRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const ITEMS_PER_PAGE = 10;
 
   const [processing, setProcessing] = useState<{
     id: string;
@@ -77,6 +81,21 @@ export default function OrganizationDashboard() {
   useEffect(() => {
     fetchIncomingRequests();
   }, []);
+
+  const totalPages = Math.ceil(requests.length / ITEMS_PER_PAGE);
+
+const paginatedRequests = requests.slice(
+  (currentPage - 1) * ITEMS_PER_PAGE,
+  currentPage * ITEMS_PER_PAGE
+);
+
+useEffect(() => {
+  if (totalPages === 0) {
+    setCurrentPage(1);
+  } else if (currentPage > totalPages) {
+    setCurrentPage(totalPages);
+  }
+}, [currentPage, totalPages]);
 
   async function getToken() {
     const tokenResult = await authClient.token();
@@ -433,195 +452,254 @@ export default function OrganizationDashboard() {
   }
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.heading}>Organization Dashboard</Text>
+  <ScrollView
+    style={styles.container}
+    contentContainerStyle={styles.scrollContent}
+    showsVerticalScrollIndicator={false}
+  >
+    <Text style={styles.heading}>Organization Dashboard</Text>
 
-      <Text style={styles.subtitle}>
-        Review incoming assistance requests.
+    <Text style={styles.subtitle}>
+      Review incoming assistance requests.
+    </Text>
+
+    <Button
+      title="View Task History"
+      variant="secondary"
+      onPress={() => router.push("/organization-history")}
+      style={styles.historyButton}
+    />
+
+    <Button
+      title="Manage Accommodation Requests"
+      onPress={() =>
+        router.push("/organization-accommodation-requests")
+      }
+      style={styles.accommodationButton}
+    />
+
+    <View style={styles.requestHeader}>
+      <Text style={styles.requestHeading}>
+        Incoming Requests
       </Text>
-      <Button
-  title="View Task History"
-  variant="secondary"
-  onPress={() => router.push("/organization-history")}
-  style={styles.historyButton}
-/>
 
-      <Button
-        title="Manage Accommodation Requests"
-        onPress={() =>
-          router.push("/organization-accommodation-requests")
-        }
-        style={styles.accommodationButton}
+      <Pressable
+        onPress={fetchIncomingRequests}
+        disabled={loading}
+        style={({ pressed }) => [
+          styles.refreshIconButton,
+          pressed && styles.refreshIconPressed,
+          loading && styles.refreshIconDisabled,
+        ]}
+      >
+        <Text style={styles.refreshIcon}>↻</Text>
+      </Pressable>
+    </View>
+
+    {loading ? (
+      <ActivityIndicator
+        size="large"
+        color={COLORS.primary}
+        style={styles.loader}
       />
+    ) : error ? (
+      <View style={styles.emptyContainer}>
+        <Text style={styles.errorText}>{error}</Text>
 
-      {loading ? (
-        <ActivityIndicator
-          size="large"
-          color={COLORS.primary}
-          style={styles.loader}
+        <Button
+          title="Try Again"
+          onPress={fetchIncomingRequests}
+          style={styles.retryButton}
         />
-      ) : error ? (
-        <View style={styles.emptyContainer}>
-          <Text style={styles.errorText}>{error}</Text>
+      </View>
+    ) : requests.length === 0 ? (
+      <View style={styles.emptyContainer}>
+        <Text style={styles.emptyTitle}>No incoming requests</Text>
+
+        <Text style={styles.emptyText}>
+          New pending assistance requests will appear here.
+        </Text>
+      </View>
+    ) : (
+      paginatedRequests.map((request) => (
+  <View key={request._id}>
+    {renderRequest({ item: request })}
+  </View>
+))
+    )}
+    {totalPages > 1 && (
+  <View style={styles.pagination}>
+    <Pressable
+      onPress={() => setCurrentPage((page) => page - 1)}
+      disabled={currentPage === 1}
+      style={[
+        styles.paginationButton,
+        currentPage === 1 && styles.paginationButtonDisabled,
+      ]}
+    >
+      <Text
+        style={[
+          styles.paginationButtonText,
+          currentPage === 1 && styles.paginationTextDisabled,
+        ]}
+      >
+        Previous
+      </Text>
+    </Pressable>
+
+    <Text style={styles.paginationInfo}>
+      {currentPage} / {totalPages}
+    </Text>
+
+    <Pressable
+      onPress={() => setCurrentPage((page) => page + 1)}
+      disabled={currentPage === totalPages}
+      style={[
+        styles.paginationButton,
+        currentPage === totalPages && styles.paginationButtonDisabled,
+      ]}
+    >
+      <Text
+        style={[
+          styles.paginationButtonText,
+          currentPage === totalPages && styles.paginationTextDisabled,
+        ]}
+      >
+        Next
+      </Text>
+    </Pressable>
+  </View>
+)}
+    <Modal
+      visible={selectedRequestId !== null}
+      transparent
+      animationType="slide"
+      onRequestClose={() => {
+        if (assigningVolunteerId === null) {
+          setSelectedRequestId(null);
+        }
+      }}
+    >
+      <View style={styles.modalOverlay}>
+        <View style={styles.modalContent}>
+          <Text style={styles.modalTitle}>Select a Volunteer</Text>
+
+          <Text style={styles.modalSubtitle}>
+            Choose an approved volunteer for this assistance request.
+            Volunteers are listed by distance.
+          </Text>
 
           <Button
-            title="Try Again"
-            onPress={fetchIncomingRequests}
-            style={styles.retryButton}
+            title="Refresh Volunteers"
+            onPress={() => {
+              if (selectedRequestId) {
+                openVolunteerSelection(selectedRequestId);
+              }
+            }}
+            loading={volunteersLoading}
+            disabled={
+              volunteersLoading || assigningVolunteerId !== null
+            }
+            style={styles.refreshButton}
+          />
+
+          {volunteersLoading ? (
+            <ActivityIndicator
+              size="large"
+              color={COLORS.primary}
+              style={styles.loader}
+            />
+          ) : volunteers.length === 0 ? (
+            <View style={styles.emptyVolunteers}>
+              <Text style={styles.emptyVolunteersTitle}>
+                No nearby volunteers found
+              </Text>
+
+              <Text style={styles.emptyVolunteersText}>
+                No volunteers have shared their current location
+                within 50 km of this assistance request.
+              </Text>
+
+              <Text style={styles.emptyVolunteersHint}>
+                Volunteers need to tap "Share My Current Location"
+                from their dashboard before they appear here.
+              </Text>
+            </View>
+          ) : (
+            <FlatList
+              data={volunteers}
+              keyExtractor={(item) => item.id}
+              style={styles.volunteerList}
+              renderItem={({ item }) => (
+                <View style={styles.volunteerCard}>
+                  <View style={styles.volunteerInfo}>
+                    <Text style={styles.volunteerName}>
+                      {item.name}
+                    </Text>
+
+                    <Text style={styles.detail}>{item.email}</Text>
+
+                    {item.phone ? (
+                      <Text style={styles.detail}>{item.phone}</Text>
+                    ) : null}
+
+                    <Text style={styles.distanceText}>
+                      <Text style={styles.distanceHighlight}>
+                        {item.distanceKm} km away
+                      </Text>
+                    </Text>
+
+                    <Text
+                      style={
+                        item.locationIsFresh
+                          ? styles.locationUpdateText
+                          : styles.locationWarning
+                      }
+                    >
+                      {item.locationIsFresh
+                        ? "Recently shared"
+                        : "Location may be outdated"}
+                    </Text>
+
+                    <Text style={styles.locationUpdateText}>
+                      Last shared:{" "}
+                      {item.locationUpdatedAt
+                        ? new Date(
+                            item.locationUpdatedAt
+                          ).toLocaleString()
+                        : "Unknown"}
+                    </Text>
+                  </View>
+
+                  <Button
+                    title="Assign"
+                    onPress={() => assignVolunteer(item.id)}
+                    loading={assigningVolunteerId === item.id}
+                    disabled={assigningVolunteerId !== null}
+                    style={styles.assignButton}
+                  />
+                </View>
+              )}
+            />
+          )}
+
+          <Button
+            title="Close"
+            variant="secondary"
+            onPress={() => setSelectedRequestId(null)}
+            disabled={assigningVolunteerId !== null}
+            style={styles.closeButton}
           />
         </View>
-      ) : requests.length === 0 ? (
-        <View style={styles.emptyContainer}>
-          <Text style={styles.emptyTitle}>No incoming requests</Text>
-
-          <Text style={styles.emptyText}>
-            New pending assistance requests will appear here.
-          </Text>
-        </View>
-      ) : (
-        <FlatList
-          data={requests}
-          keyExtractor={(item) => item._id}
-          renderItem={renderRequest}
-          contentContainerStyle={styles.list}
-          showsVerticalScrollIndicator={false}
-          onRefresh={fetchIncomingRequests}
-          refreshing={loading}
-        />
-      )}
-
-      <Modal
-        visible={selectedRequestId !== null}
-        transparent
-        animationType="slide"
-        onRequestClose={() => {
-          if (assigningVolunteerId === null) {
-            setSelectedRequestId(null);
-          }
-        }}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>Select a Volunteer</Text>
-
-            <Text style={styles.modalSubtitle}>
-              Choose an approved volunteer for this assistance request.
-              Volunteers are listed by distance.
-            </Text>
-
-            <Button
-              title="Refresh Volunteers"
-              onPress={() => {
-                if (selectedRequestId) {
-                  openVolunteerSelection(selectedRequestId);
-                }
-              }}
-              loading={volunteersLoading}
-              disabled={
-                volunteersLoading || assigningVolunteerId !== null
-              }
-              style={styles.refreshButton}
-            />
-
-            {volunteersLoading ? (
-              <ActivityIndicator
-                size="large"
-                color={COLORS.primary}
-                style={styles.loader}
-              />
-            ) : volunteers.length === 0 ? (
-              <View style={styles.emptyVolunteers}>
-                <Text style={styles.emptyVolunteersTitle}>
-                  No nearby volunteers found
-                </Text>
-
-                <Text style={styles.emptyVolunteersText}>
-                  No volunteers have shared their current location
-                  within 50 km of this assistance request.
-                </Text>
-
-                <Text style={styles.emptyVolunteersHint}>
-                  Volunteers need to tap "Share My Current Location"
-                  from their dashboard before they appear here.
-                </Text>
-              </View>
-            ) : (
-              <FlatList
-                data={volunteers}
-                keyExtractor={(item) => item.id}
-                style={styles.volunteerList}
-                renderItem={({ item }) => {
-
-                  return (
-                    <View style={styles.volunteerCard}>
-                      <View style={styles.volunteerInfo}>
-                        <Text style={styles.volunteerName}>
-                          {item.name}
-                        </Text>
-
-                        <Text style={styles.detail}>{item.email}</Text>
-
-                        {item.phone ? (
-                          <Text style={styles.detail}>{item.phone}</Text>
-                        ) : null}
-
-                        <Text style={styles.distanceText}>
-                          <Text style={styles.distanceHighlight}>
-                            {item.distanceKm} km away
-                          </Text>
-                        </Text>
-
-                        <Text
-  style={
-    item.locationIsFresh
-      ? styles.locationUpdateText
-      : styles.locationWarning
-  }
->
-  {item.locationIsFresh
-    ? "Recently shared"
-    : "Location may be outdated"}
-</Text>
-
-                        <Text style={styles.locationUpdateText}>
-                          Last shared:{" "}
-                          {item.locationUpdatedAt
-                            ? new Date(
-                                item.locationUpdatedAt
-                              ).toLocaleString()
-                            : "Unknown"}
-                        </Text>
-                      </View>
-
-                      <Button
-                        title="Assign"
-                        onPress={() => assignVolunteer(item.id)}
-                        loading={assigningVolunteerId === item.id}
-                        disabled={assigningVolunteerId !== null}
-                        style={styles.assignButton}
-                      />
-                    </View>
-                  );
-                }}
-              />
-            )}
-
-            <Button
-              title="Close"
-              variant="secondary"
-              onPress={() => setSelectedRequestId(null)}
-              disabled={assigningVolunteerId !== null}
-              style={styles.closeButton}
-            />
-          </View>
-        </View>
-      </Modal>
-    </View>
-  );
+      </View>
+    </Modal>
+  </ScrollView>
+);
 }
 
 const styles = StyleSheet.create({
   container: {
+    marginTop: 20,
     flex: 1,
     backgroundColor: COLORS.background,
     padding: SPACING.lg,
@@ -904,5 +982,86 @@ rejectionDate: {
   fontSize: 11,
   color: COLORS.muted,
   marginTop: SPACING.sm,
+},
+scrollContent: {
+  paddingBottom: SPACING.xl,
+  flexGrow: 1,
+},
+
+requestHeader: {
+  flexDirection: "row",
+  alignItems: "center",
+  justifyContent: "space-between",
+  marginBottom: SPACING.md,
+},
+
+requestHeading: {
+  fontFamily: FONTS.bold,
+  fontSize: 17,
+  color: COLORS.text,
+},
+
+refreshIconButton: {
+  width: 42,
+  height: 42,
+  borderRadius: 21,
+  backgroundColor: COLORS.surface,
+  borderWidth: 1,
+  borderColor: COLORS.border,
+  justifyContent: "center",
+  alignItems: "center",
+},
+
+refreshIcon: {
+  fontSize: 27,
+  color: COLORS.primary,
+  lineHeight: 32,
+},
+
+refreshIconPressed: {
+  opacity: 0.65,
+},
+
+refreshIconDisabled: {
+  opacity: 0.4,
+},
+pagination: {
+  flexDirection: "row",
+  alignItems: "center",
+  justifyContent: "center",
+  gap: SPACING.lg,
+  marginTop: SPACING.md,
+  marginBottom: SPACING.xl,
+},
+
+paginationButton: {
+  minHeight: 42,
+  paddingHorizontal: SPACING.lg,
+  borderRadius: RADIUS.md,
+  borderWidth: 1,
+  borderColor: COLORS.border,
+  backgroundColor: COLORS.surface,
+  alignItems: "center",
+  justifyContent: "center",
+},
+
+paginationButtonDisabled: {
+  opacity: 0.4,
+},
+
+paginationButtonText: {
+  fontFamily: FONTS.semibold,
+  fontSize: 12,
+  color: COLORS.primary,
+},
+
+paginationTextDisabled: {
+  color: COLORS.muted,
+},
+
+paginationInfo: {
+  fontFamily: FONTS.semibold,
+  fontSize: 13,
+  color: COLORS.text,
 },
 });

@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -46,6 +45,18 @@ export default function AdminOrganizationApplicationsScreen() {
   >(null);
   const [rejectionReason, setRejectionReason] = useState("");
 
+  const ITEMS_PER_PAGE = 10;
+  const [currentPage, setCurrentPage] = useState(1);
+
+  const totalPages = Math.ceil(
+  applications.length / ITEMS_PER_PAGE
+);
+
+const paginatedApplications = applications.slice(
+  (currentPage - 1) * ITEMS_PER_PAGE,
+  currentPage * ITEMS_PER_PAGE
+);
+
   const fetchApplications = useCallback(async () => {
     try {
       setError("");
@@ -73,6 +84,7 @@ export default function AdminOrganizationApplicationsScreen() {
       }
 
       setApplications(result);
+      setCurrentPage(1);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Unable to load applications."
@@ -158,6 +170,7 @@ export default function AdminOrganizationApplicationsScreen() {
       setSelectedApplication(null);
       setReviewAction(null);
       setRejectionReason("");
+      setCurrentPage(1);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Unable to review application."
@@ -224,7 +237,8 @@ export default function AdminOrganizationApplicationsScreen() {
             </Text>
           </View>
         ) : (
-          applications.map((application) => (
+          <>
+          {paginatedApplications.map((application) => (
             <View key={application.id} style={styles.applicationCard}>
               <View style={styles.cardHeader}>
                 <View style={styles.organizationIcon}>
@@ -290,7 +304,44 @@ export default function AdminOrganizationApplicationsScreen() {
               </View>
             </View>
           ))
-        )}
+        }
+        {totalPages > 1 && (
+  <View style={styles.pagination}>
+    <Pressable
+      style={[
+        styles.paginationButton,
+        currentPage === 1 && styles.paginationButtonDisabled,
+      ]}
+      disabled={currentPage === 1}
+      onPress={() => setCurrentPage((page) => page - 1)}
+    >
+      <Text style={styles.paginationButtonText}>
+        Previous
+      </Text>
+    </Pressable>
+
+    <Text style={styles.paginationInfo}>
+      {currentPage} / {totalPages}
+    </Text>
+
+    <Pressable
+      style={[
+        styles.paginationButton,
+        currentPage === totalPages &&
+          styles.paginationButtonDisabled,
+      ]}
+      disabled={currentPage === totalPages}
+      onPress={() => setCurrentPage((page) => page + 1)}
+    >
+      <Text style={styles.paginationButtonText}>
+        Next
+      </Text>
+    </Pressable>
+  </View>
+    )}
+  </>
+)}
+
       </ScrollView>
 
       <Modal
@@ -587,4 +638,38 @@ const styles = StyleSheet.create({
   modalButton: {
     flex: 1,
   },
+  pagination: {
+  flexDirection: "row",
+  alignItems: "center",
+  justifyContent: "center",
+  gap: SPACING.lg,
+  paddingVertical: SPACING.lg,
+},
+
+paginationButton: {
+  minHeight: 42,
+  paddingHorizontal: SPACING.lg,
+  borderRadius: RADIUS.md,
+  borderWidth: 1,
+  borderColor: COLORS.border,
+  backgroundColor: COLORS.surface,
+  alignItems: "center",
+  justifyContent: "center",
+},
+
+paginationButtonDisabled: {
+  opacity: 0.4,
+},
+
+paginationButtonText: {
+  fontFamily: FONTS.semibold,
+  fontSize: 12,
+  color: COLORS.primary,
+},
+
+paginationInfo: {
+  fontFamily: FONTS.semibold,
+  fontSize: 13,
+  color: COLORS.text,
+},
 });
